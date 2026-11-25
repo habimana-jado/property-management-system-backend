@@ -14,8 +14,6 @@ public interface TableMasterService {
 
     TableMasterResponse update(UUID id, CreateTableMasterRequest tableMasterRequest);
 
-    Page<TableMasterResponse> findAll(Pageable pageable);
-
     Page<TableMasterResponse> findByHotelBranchId(UUID hotelBranchId, Pageable pageable);
 
     TableMasterResponse findOne(UUID tableId);

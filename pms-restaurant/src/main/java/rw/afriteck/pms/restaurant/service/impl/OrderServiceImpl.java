@@ -352,23 +352,19 @@ public class OrderServiceImpl implements OrderService {
 
     @Transactional
     public void recalculateTotalsFromItems(TableBill bill, List<TableBillItem> items) {
-
         BigDecimal subtotal = items.stream()
                 .map(TableBillItem::getLineTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
 
-        //TODO: Implement Discount Logic & appropriate Tax
-        //BigDecimal discountAmount = calculateDiscount(bill, subtotal);
-        //BigDecimal taxableAmount = subtotal.subtract(discountAmount);
-        //BigDecimal taxAmount = calculateTax(bill, taxableAmount);
-        //BigDecimal totalAmount = taxableAmount.add(taxAmount);
-
-        bill.setSubtotal(subtotal.setScale(2, RoundingMode.HALF_UP));
-//        bill.setDiscountAmount(discountAmount.setScale(2, RoundingMode.HALF_UP));
-//        bill.setTaxAmount(taxAmount.setScale(2, RoundingMode.HALF_UP));
-//        bill.setTotalAmount(totalAmount.setScale(2, RoundingMode.HALF_UP));
-        // managed entity — dirty checking persists this on commit
+        // TODO: discount and tax. Until then the total is the subtotal.
+        bill.setSubtotal(subtotal);
+        bill.setDiscountAmount(BigDecimal.ZERO);
+        bill.setTaxAmount(BigDecimal.ZERO);
+        bill.setTotalAmount(subtotal);
+        // managed entity: dirty checking persists this on commit
     }
+
     private BigDecimal calculateDiscount(TableBill bill, BigDecimal subtotal) {
         BigDecimal existingDiscount = bill.getDiscountAmount() != null ? bill.getDiscountAmount() : BigDecimal.ZERO;
         if (existingDiscount.compareTo(subtotal) > 0) {

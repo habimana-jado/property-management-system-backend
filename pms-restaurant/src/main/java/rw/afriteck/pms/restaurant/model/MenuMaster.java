@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import rw.afriteck.pms.common.audit.Auditable;
 import rw.afriteck.pms.common.enums.ERecordStatus;
+import rw.afriteck.pms.common.tenant.AuditableTenantOwned;
 import rw.afriteck.pms.restaurant.enums.EMenuItemType;
 import rw.afriteck.pms.restaurant.enums.EPackageType;
 
@@ -17,7 +18,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @Entity
 @Table(name = "menu_masters")
-public class MenuMaster extends Auditable {
+public class MenuMaster extends AuditableTenantOwned {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

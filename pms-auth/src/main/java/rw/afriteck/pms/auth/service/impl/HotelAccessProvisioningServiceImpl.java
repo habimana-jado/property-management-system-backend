@@ -16,6 +16,7 @@ import rw.afriteck.pms.auth.repository.PermissionRepo;
 import rw.afriteck.pms.auth.repository.RoleRepo;
 import rw.afriteck.pms.auth.repository.StaffRepo;
 import rw.afriteck.pms.auth.repository.UserRepo;
+import rw.afriteck.pms.auth.security.DefaultRoles;
 import rw.afriteck.pms.auth.service.HotelAccessProvisioningService;
 import rw.afriteck.pms.common.exception.DuplicateResourceException;
 import rw.afriteck.pms.common.exception.ResourceNotFoundException;
@@ -29,12 +30,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class HotelAccessProvisioningServiceImpl implements HotelAccessProvisioningService {
 
-    private final RoleRepo roleRepository;
-    private final PermissionRepo permissionRepository;
     private final StaffRepo staffRepository;
     private final UserRepo userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TemporaryPasswordIssuer passwordIssuer;
+    private final DefaultRoleProvisioner defaultRoleProvisioner;
 
     @Override
     @Transactional
@@ -44,13 +44,7 @@ public class HotelAccessProvisioningServiceImpl implements HotelAccessProvisioni
             throw new DuplicateResourceException("Username already taken: " + loginName);
         }
 
-        Role admin = new Role();
-        admin.setHotelId(hotelId);
-        admin.setName("ADMIN");
-        admin.setDescription("Hotel administrator");
-        admin.setSystemDefined(true);
-        admin.setPermissions(new HashSet<>(permissionRepository.findAll())); // platform codes never live here
-        Role savedRole = roleRepository.save(admin);
+        Role adminRole = defaultRoleProvisioner.ensureFor(hotelId).get(DefaultRoles.ADMIN);
 
         Staff staff = new Staff();
         staff.setFirstName(request.firstName());
@@ -66,10 +60,10 @@ public class HotelAccessProvisioningServiceImpl implements HotelAccessProvisioni
         user.setUsername(request.username());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setMustChangePassword(true);
-        user.setRoles(new HashSet<>(Set.of(savedRole)));
+        user.setRoles(new HashSet<>(Set.of(adminRole)));
         User savedUser = userRepository.save(user);
 
-        return new ProvisionedAdmin(savedStaff.getId(), savedUser.getId(), savedRole.getId(), loginName);
+        return new ProvisionedAdmin(savedStaff.getId(), savedUser.getId(), adminRole.getId(), loginName);
     }
 
     @Transactional

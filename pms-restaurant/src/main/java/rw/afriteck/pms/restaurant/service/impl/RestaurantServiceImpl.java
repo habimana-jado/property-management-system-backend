@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rw.afriteck.pms.common.enums.ERecordStatus;
 import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
 import rw.afriteck.pms.common.exception.ResourceNotFoundException;
+import rw.afriteck.pms.common.tenant.TenantContext;
 import rw.afriteck.pms.property.model.HotelBranch;
 import rw.afriteck.pms.property.repository.HotelBranchRepo;
 import rw.afriteck.pms.restaurant.dtos.CreateRestaurantRequest;
@@ -42,6 +43,8 @@ public class RestaurantServiceImpl implements RestaurantService {
     @Override
     @Transactional
     public RestaurantResponse create(CreateRestaurantRequest request) {
+        TenantContext.require();
+
         HotelBranch hotelBranch = hotelBranchRepo.findById(request.hotelBranchId())
                 .orElseThrow(()->new ResourceNotFoundException("Hotel Branch", request.hotelBranchId()));
         branchAccess.requireBranch(hotelBranch.getId());
@@ -81,13 +84,6 @@ public class RestaurantServiceImpl implements RestaurantService {
 
         restaurant.setHotelBranch(hotelBranch);
         return restaurantMapper.toResponse(restaurantRepo.save(restaurant));
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public Page<RestaurantResponse> findAll(Pageable pageable) {
-        return restaurantRepo.findAll(pageable)
-                .map(restaurantMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -155,9 +151,14 @@ public class RestaurantServiceImpl implements RestaurantService {
     @Override
     @Transactional(readOnly = true)
     public Page<RestaurantResponse> findByHotelBranchAndActive(UUID hotelBranchId, Pageable pageable) {
-        branchAccess.requireBranch(hotelBranchId);
+        if(hotelBranchId != null) {
+            branchAccess.requireBranch(hotelBranchId);
 
-        return restaurantRepo.findByHotelBranchIdAndStatus(hotelBranchId, ERecordStatus.ACTIVE, pageable)
-                .map(restaurantMapper::toResponse);
+            return restaurantRepo.findByHotelBranchIdAndStatus(hotelBranchId, ERecordStatus.ACTIVE, pageable)
+                    .map(restaurantMapper::toResponse);
+        }else{
+            return restaurantRepo.findAll(pageable)
+                    .map(restaurantMapper::toResponse);
+        }
     }
 }

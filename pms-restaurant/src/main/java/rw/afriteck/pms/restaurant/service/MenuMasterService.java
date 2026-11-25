@@ -14,8 +14,6 @@ public interface MenuMasterService {
 
     MenuMasterResponse update(UUID id, CreateMenuMasterRequest menuMasterRequest);
 
-    Page<MenuMasterResponse> findAll(Pageable pageable);
-
     Page<MenuMasterResponse> findByHotelBranchId(UUID hotelBranchId, Pageable pageable);
 
     MenuMasterResponse findOne(UUID menuMasterId);

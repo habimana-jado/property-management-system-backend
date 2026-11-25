@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rw.afriteck.pms.common.exception.ResourceNotFoundException;
+import rw.afriteck.pms.common.tenant.TenantContext;
 import rw.afriteck.pms.restaurant.dtos.CreateMenuCategoryRequest;
 import rw.afriteck.pms.restaurant.dtos.MenuCategoryResponse;
 import rw.afriteck.pms.restaurant.mapper.MenuCategoryMapper;
@@ -27,6 +28,8 @@ public class MenuCategoryServiceImpl implements MenuCategoryService {
 
     @Override
     public MenuCategoryResponse register(CreateMenuCategoryRequest menuCategoryRequest) {
+        TenantContext.require();
+
         Restaurant restaurant = restaurantRepo.findById(menuCategoryRequest.restaurantId())
                 .orElseThrow(()->new ResourceNotFoundException("Restaurant", menuCategoryRequest.restaurantId()));
 
@@ -54,15 +57,12 @@ public class MenuCategoryServiceImpl implements MenuCategoryService {
     }
 
     @Override
-    public Page<MenuCategoryResponse> findAll(Pageable pageable) {
-        return menuCategoryRepo.findAll(pageable)
-                .map(menuCategoryMapper::toResponse);
-    }
-
-    @Override
-    public Page<MenuCategoryResponse> findByHotelBranchId(UUID hotelBranchId, Pageable pageable) {
-        return menuCategoryRepo.findByRestaurantHotelBranchId(hotelBranchId, pageable)
-                .map(menuCategoryMapper::toResponse);
+    public Page<MenuCategoryResponse> search(UUID hotelBranchId, Pageable pageable) {
+        return hotelBranchId != null
+                ? menuCategoryRepo.findByRestaurantHotelBranchId(hotelBranchId, pageable)
+                    .map(menuCategoryMapper::toResponse)
+                : menuCategoryRepo.findAll(pageable)
+                    .map(menuCategoryMapper::toResponse);
     }
 
     @Override

@@ -9,6 +9,8 @@ spring:
         order_inserts: true
         order_updates: true
         tenant_identifier_resolver: rw.afriteck.pms.common.tenant.HotelTenantIdentifierResolver
+  flyway:
+    enabled: true
   profiles:
     active: local
   servlet:
@@ -28,5 +30,5 @@ pms:
   platform:
     bootstrap:
       username: admin
-      password: root@123
+      password: root@1234567
       force-reset: false

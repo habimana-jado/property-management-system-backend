@@ -1,0 +1,3 @@
+-- Baseline for the payment module, generated from the JPA entities. Do not edit after it has been applied.
+
+create table payments (amount numeric(38,2) not null, created_at timestamp(6) with time zone, paid_at timestamp(6) with time zone, updated_at timestamp(6) with time zone, created_by_user_id uuid, hotel_id uuid not null, id uuid not null, payable_id uuid not null, updated_by_user_id uuid, method varchar(255) check ((method in ('CASH','CARD','MOBILE_MONEY'))), payable_type varchar(255) check ((payable_type in ('ROOM_BOOKING','TABLE_BILL','POS_SALE','RECEIVABLE'))), reference varchar(255), status varchar(255) check ((status in ('COMPLETED','VOIDED'))), primary key (id));

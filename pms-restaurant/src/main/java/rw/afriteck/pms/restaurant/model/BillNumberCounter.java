@@ -7,6 +7,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rw.afriteck.pms.common.tenant.TenantOwned;
 
 import java.util.UUID;
 
@@ -15,7 +16,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @Entity
 @Table(name = "bill_number_counters")
-public class BillNumberCounter {
+public class BillNumberCounter extends TenantOwned {
 
     @Id
     @Column(name = "restaurant_id")

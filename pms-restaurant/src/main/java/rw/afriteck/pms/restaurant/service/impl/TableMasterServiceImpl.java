@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rw.afriteck.pms.common.enums.ERecordStatus;
 import rw.afriteck.pms.common.exception.ResourceNotFoundException;
+import rw.afriteck.pms.common.tenant.TenantContext;
 import rw.afriteck.pms.restaurant.dtos.CreateTableMasterRequest;
 import rw.afriteck.pms.restaurant.dtos.TableMasterResponse;
 import rw.afriteck.pms.restaurant.enums.ETableStatus;
@@ -31,8 +32,10 @@ public class TableMasterServiceImpl implements TableMasterService {
     @Override
     @Transactional
     public TableMasterResponse register(CreateTableMasterRequest tableMasterRequest) {
+        TenantContext.require();
+
         Restaurant restaurant = restaurantRepo.findById(tableMasterRequest.restaurantId())
-                .orElseThrow(()->new ResourceNotFoundException("Restaurant", tableMasterRequest.restaurantId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Restaurant", tableMasterRequest.restaurantId()));
 
         branchAccess.require(restaurant);
 
@@ -49,12 +52,12 @@ public class TableMasterServiceImpl implements TableMasterService {
     @Transactional
     public TableMasterResponse update(UUID id, CreateTableMasterRequest tableMasterRequest) {
         TableMaster tableMaster = tableMasterRepo.findById(id)
-                .orElseThrow(()->new ResourceNotFoundException("Table Master", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Table Master", id));
 
         branchAccess.require(tableMaster);
 
         Restaurant restaurant = restaurantRepo.findById(tableMasterRequest.restaurantId())
-                .orElseThrow(()->new ResourceNotFoundException("Restaurant", tableMasterRequest.restaurantId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Restaurant", tableMasterRequest.restaurantId()));
 
         branchAccess.require(restaurant);
 
@@ -66,22 +69,18 @@ public class TableMasterServiceImpl implements TableMasterService {
 
     @Transactional(readOnly = true)
     @Override
-    public Page<TableMasterResponse> findAll(Pageable pageable) {
-        return tableMasterRepo.findAll(pageable)
-                .map(tableMasterMapper::toResponse);
-    }
-
-    @Transactional(readOnly = true)
-    @Override
     public Page<TableMasterResponse> findByHotelBranchId(UUID hotelBranchId, Pageable pageable) {
-        return tableMasterRepo.findByRestaurantHotelBranchId(hotelBranchId, pageable)
-                .map(tableMasterMapper::toResponse);
+        return hotelBranchId != null
+                ? tableMasterRepo.findByRestaurantHotelBranchId(hotelBranchId, pageable)
+                    .map(tableMasterMapper::toResponse)
+                : tableMasterRepo.findAll(pageable)
+                    .map(tableMasterMapper::toResponse);
     }
 
     @Override
     public TableMasterResponse findOne(UUID tableId) {
         TableMaster tableMaster = tableMasterRepo.findById(tableId)
-                .orElseThrow(()->new ResourceNotFoundException("Table Master", tableId));
+                .orElseThrow(() -> new ResourceNotFoundException("Table Master", tableId));
         branchAccess.require(tableMaster);
 
         return tableMasterMapper.toResponse(tableMaster);
@@ -98,7 +97,7 @@ public class TableMasterServiceImpl implements TableMasterService {
     @Transactional
     public TableMasterResponse changeStatus(UUID tableId, ETableStatus status) {
         TableMaster tableMaster = tableMasterRepo.findById(tableId)
-                .orElseThrow(()->new ResourceNotFoundException("Table Master", tableId));
+                .orElseThrow(() -> new ResourceNotFoundException("Table Master", tableId));
 
         branchAccess.require(tableMaster);
 
@@ -110,7 +109,7 @@ public class TableMasterServiceImpl implements TableMasterService {
     @Override
     public TableMasterResponse activate(UUID id) {
         TableMaster tableMaster = tableMasterRepo.findById(id)
-                .orElseThrow(()->new ResourceNotFoundException("Table Master", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Table Master", id));
         branchAccess.require(tableMaster);
 
         tableMaster.setRecordStatus(ERecordStatus.ACTIVE);
@@ -121,7 +120,7 @@ public class TableMasterServiceImpl implements TableMasterService {
     @Override
     public TableMasterResponse deactivate(UUID id) {
         TableMaster tableMaster = tableMasterRepo.findById(id)
-                .orElseThrow(()->new ResourceNotFoundException("Table Master", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Table Master", id));
         branchAccess.require(tableMaster);
 
         tableMaster.setRecordStatus(ERecordStatus.INACTIVE);

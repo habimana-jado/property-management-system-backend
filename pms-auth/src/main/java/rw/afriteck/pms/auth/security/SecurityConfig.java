@@ -49,7 +49,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/pms/platform/auth/**").permitAll()
                         .requestMatchers("/api/v1/pms/platform/**").hasAnyAuthority(
                                 "PLATFORM_VIEW_HOTELS", "PLATFORM_MANAGE_HOTELS", "PLATFORM_MANAGE_OPERATORS")
-
+                        .requestMatchers(SWAGGER_WHITELIST).permitAll()
                         .anyRequest().access((authentication, context) -> {
                             Authentication current = authentication.get();
                             boolean allowed = current != null
@@ -59,8 +59,6 @@ public class SecurityConfig {
                                     .noneMatch(g -> "PASSWORD_CHANGE_ONLY".equals(g.getAuthority()));
                             return new AuthorizationDecision(allowed);
                         })
-                        .requestMatchers(SWAGGER_WHITELIST).permitAll()
-                        .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(exceptions -> exceptions

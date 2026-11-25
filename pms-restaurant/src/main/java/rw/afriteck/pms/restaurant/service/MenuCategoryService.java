@@ -12,9 +12,7 @@ public interface MenuCategoryService {
 
     MenuCategoryResponse update(UUID id, CreateMenuCategoryRequest menuCategoryRequest);
 
-    Page<MenuCategoryResponse> findAll(Pageable pageable);
-
-    Page<MenuCategoryResponse> findByHotelBranchId(UUID hotelBranchId, Pageable pageable);
+    Page<MenuCategoryResponse> search(UUID hotelBranchId, Pageable pageable);
 
     MenuCategoryResponse findOne(UUID id);
 

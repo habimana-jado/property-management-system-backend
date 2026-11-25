@@ -91,6 +91,7 @@ import rw.afriteck.pms.stock.api.view.StockOnHandRow;
 @SpringBootTest(properties = {
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.show-sql=false",
+        "spring.flyway.enabled=false",
         "logging.level.org.hibernate.SQL=WARN",
         "logging.level.org.hibernate.stat=WARN",
         "app.jwt.secret=integration-test-secret-integration-test-secret-0123456789",

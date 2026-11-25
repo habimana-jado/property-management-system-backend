@@ -49,14 +49,8 @@ public class MenuCategoryController {
 
     @GetMapping
     @PreAuthorize(RestaurantPermissions.Has.SETUP_VIEW)
-    public ResponseEntity<Page<MenuCategoryResponse>> findAll(@PageableDefault(size = 20, sort = "id") Pageable pageable){
-        return ResponseEntity.ok(menuCategoryService.findAll(pageable));
-    }
-
-    @GetMapping
-    @PreAuthorize(RestaurantPermissions.Has.SETUP_VIEW)
-    public ResponseEntity<Page<MenuCategoryResponse>> findByHotelBranch(@PathVariable("hotelBranchId") UUID hotelBranchId, @PageableDefault(size = 20, sort = "id") Pageable pageable){
-        return ResponseEntity.ok(menuCategoryService.findByHotelBranchId(hotelBranchId,pageable));
+    public ResponseEntity<Page<MenuCategoryResponse>> findAll(@RequestParam(required = false) UUID hotelBranchId, @PageableDefault(size = 20, sort = "id") Pageable pageable){
+        return ResponseEntity.ok(menuCategoryService.search(hotelBranchId,pageable));
     }
 
     @GetMapping("/{id}")

@@ -16,5 +16,7 @@ public interface RoleRepo extends JpaRepository<Role, UUID> {
     List<Role> findAllByIdInAndHotelId(Collection<UUID> ids, UUID hotelId);
 
     boolean existsByHotelIdAndName(UUID hotelId, String name);
+
+    Optional<Role> findByHotelIdAndName(UUID hotelId, String name);
 }
 

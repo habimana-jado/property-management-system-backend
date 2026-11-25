@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import rw.afriteck.pms.common.audit.Auditable;
+import rw.afriteck.pms.common.tenant.AuditableTenantOwned;
 import rw.afriteck.pms.restaurant.enums.EBillStatus;
 
 import java.math.BigDecimal;
@@ -16,7 +17,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @Entity
 @Table(name = "table_bills")
-public class TableBill extends Auditable {
+public class TableBill extends AuditableTenantOwned {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

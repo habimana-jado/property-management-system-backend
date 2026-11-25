@@ -56,13 +56,7 @@ public class RestaurantController {
 
     @GetMapping
     @PreAuthorize(RestaurantPermissions.Has.SETUP_VIEW)
-    public ResponseEntity<Page<RestaurantResponse>> findAll(@PageableDefault(size = 20, sort = "id") Pageable pageable){
-        return ResponseEntity.ok(restaurantService.findAll(pageable));
-    }
-
-    @GetMapping
-    @PreAuthorize(RestaurantPermissions.Has.SETUP_VIEW)
-    public ResponseEntity<Page<RestaurantResponse>> findByHotelBranch(@RequestParam UUID hotelBranchId, @PageableDefault(size = 20, sort = "id") Pageable pageable){
+    public ResponseEntity<Page<RestaurantResponse>> findAll(@RequestParam UUID hotelBranchId, @PageableDefault(size = 20, sort = "id") Pageable pageable){
         return ResponseEntity.ok(restaurantService.findByHotelBranchAndActive(hotelBranchId, pageable));
     }
 

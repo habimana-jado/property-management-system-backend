@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rw.afriteck.pms.common.tenant.TenantOwned;
 
 import java.util.UUID;
 
@@ -17,12 +18,14 @@ import java.util.UUID;
                 columnNames = {"restaurant_id", "name"}
         )
 )
-public class MenuCategory {
+public class MenuCategory extends TenantOwned {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
     @Column(nullable = false)
     private String name;
+
     private Integer displayOrder; // for consistent, business-controlled ordering
 
     @ManyToOne

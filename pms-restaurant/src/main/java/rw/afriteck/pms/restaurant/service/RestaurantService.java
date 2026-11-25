@@ -15,8 +15,6 @@ public interface RestaurantService {
 
     RestaurantResponse update(UUID id, CreateRestaurantRequest restaurantRequest);
 
-    Page<RestaurantResponse> findAll(Pageable pageable);
-
     Page<RestaurantResponse> findByHotelBranchId(UUID hotelBranchId, Pageable pageable);
 
     RestaurantResponse findOne(UUID restaurantId);

@@ -94,13 +94,7 @@ public class TableMasterController {
 
     @GetMapping
     @PreAuthorize(RestaurantPermissions.Has.SETUP_VIEW)
-    public ResponseEntity<Page<TableMasterResponse>> findAll(@PageableDefault(size = 20, sort = "id") Pageable pageable) {
-        return ResponseEntity.ok(tableMasterService.findAll(pageable));
-    }
-
-    @GetMapping
-    @PreAuthorize(RestaurantPermissions.Has.SETUP_VIEW)
-    public ResponseEntity<Page<TableMasterResponse>> findByHotelBranch(@PathVariable("hotelBranchId") UUID hotelBranchId, @PageableDefault(size = 20, sort = "id") Pageable pageable) {
+    public ResponseEntity<Page<TableMasterResponse>> findAll(@RequestParam(required = false) UUID hotelBranchId, @PageableDefault(size = 20, sort = "id") Pageable pageable) {
         return ResponseEntity.ok(tableMasterService.findByHotelBranchId(hotelBranchId, pageable));
     }
 
