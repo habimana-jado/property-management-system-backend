@@ -45,6 +45,16 @@ INSERT INTO permissions (id, code, description) VALUES
   (gen_random_uuid(), 'HOTEL_PROFILE_MANAGE', 'Edit the hotel profile'),
   (gen_random_uuid(), 'HOTEL_BRANCH_VIEW',    'View branches'),
   (gen_random_uuid(), 'HOTEL_BRANCH_MANAGE',  'Create and edit branches'),
+  -- expenses and vendor bills
+  (gen_random_uuid(), 'EXPENSE_VENDOR_VIEW',     'View and search vendors'),
+  (gen_random_uuid(), 'EXPENSE_VENDOR_MANAGE',   'Create and edit vendors'),
+  (gen_random_uuid(), 'EXPENSE_CATEGORY_MANAGE', 'Create and edit expense categories'),
+  (gen_random_uuid(), 'EXPENSE_BILL_VIEW',       'View vendor bills and expense categories'),
+  (gen_random_uuid(), 'EXPENSE_BILL_RECORD',     'Record vendor bills'),
+  (gen_random_uuid(), 'EXPENSE_BILL_CANCEL',     'Cancel unpaid vendor bills'),
+  (gen_random_uuid(), 'EXPENSE_PAYMENT_RECORD',  'Record payments to vendors'),
+  (gen_random_uuid(), 'EXPENSE_PAYMENT_VOID',    'Void a payment to a vendor'),
+  (gen_random_uuid(), 'EXPENSE_REPORT_VIEW',     'View payables and expense reports'),
   -- stock (mirrors StockPermissions.Code)
   (gen_random_uuid(), 'STOCK_CATALOG_VIEW',       'View the stock catalog'),
   (gen_random_uuid(), 'STOCK_CATALOG_MANAGE',     'Manage stock categories and items'),

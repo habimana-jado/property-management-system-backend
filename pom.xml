@@ -32,6 +32,7 @@
         <module>pms-stock</module>
         <module>pms-credit</module>
         <module>pms-platform</module>
+        <module>pms-expense</module>
     </modules>
 
     <dependencyManagement>

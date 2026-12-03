@@ -60,6 +60,16 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <groupId>rw.afriteck.pms</groupId>
+            <artifactId>pms-credit</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>rw.afriteck.pms</groupId>
+            <artifactId>pms-expense</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>3.0.3</version>
