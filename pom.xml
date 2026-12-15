@@ -33,6 +33,7 @@
         <module>pms-credit</module>
         <module>pms-platform</module>
         <module>pms-expense</module>
+        <module>pms-web</module>
     </modules>
 
     <dependencyManagement>

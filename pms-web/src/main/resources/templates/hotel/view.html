@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'hotel')}">
+<head><title th:text="#{hotel.title}">Hotel profile</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{hotel.title}">Hotel profile</div>
+                        <a class="btn btn-light px-4" th:if="${@uiUser.has('HOTEL_PROFILE_MANAGE')}" th:href="@{/hotel/edit}">
+                            <i class="zmdi zmdi-edit"></i> <span th:text="#{common.edit}">Edit</span></a>
+                    </div>
+                    <hr>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4" th:text="#{hotel.name}">Name</dt>
+                        <dd class="col-sm-8" th:text="${hotel.hotelName()}">Lake Kivu Serena</dd>
+                        <dt class="col-sm-4" th:text="#{hotel.code}">Hotel code</dt>
+                        <dd class="col-sm-8" th:text="${hotel.hotelCode()}">LKS</dd>
+                        <dt class="col-sm-4" th:text="#{hotel.email}">Email</dt>
+                        <dd class="col-sm-8" th:text="${hotel.email()}">info@example.com</dd>
+                        <dt class="col-sm-4" th:text="#{hotel.website}">Website</dt>
+                        <dd class="col-sm-8" th:text="${hotel.websiteUrl() != null} ? ${hotel.websiteUrl()} : '-'">-</dd>
+                        <dt class="col-sm-4" th:text="#{hotel.slogan}">Slogan</dt>
+                        <dd class="col-sm-8" th:text="${hotel.slogan() != null} ? ${hotel.slogan()} : '-'">-</dd>
+                        <dt class="col-sm-4" th:text="#{hotel.status}">Status</dt>
+                        <dd class="col-sm-8" th:text="${hotel.status()}">ACTIVE</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

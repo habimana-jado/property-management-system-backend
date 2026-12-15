@@ -57,7 +57,7 @@ public class HotelAccessProvisioningServiceImpl implements HotelAccessProvisioni
 
         User user = new User();
         user.setStaff(savedStaff);
-        user.setUsername(request.username());
+        user.setUsername(loginName);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setMustChangePassword(true);
         user.setRoles(new HashSet<>(Set.of(adminRole)));
