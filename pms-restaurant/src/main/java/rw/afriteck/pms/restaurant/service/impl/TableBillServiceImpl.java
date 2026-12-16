@@ -69,6 +69,17 @@ public class TableBillServiceImpl implements TableBillService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<UUID> findActiveBillId(UUID tableId) {
+        TableMaster tableMaster = tableMasterRepo.findById(tableId)
+                .orElseThrow(() -> new ResourceNotFoundException("Table Master", tableId));
+        branchAccess.require(tableMaster);
+        return tableBillRepo
+                .findActiveBillByTableId(tableId, List.of(EBillStatus.OPEN, EBillStatus.BILL_REQUESTED, EBillStatus.PARTIALLY_PAID))
+                .map(TableBill::getId);
+    }
+
+    @Override
     @Transactional
     public BillSnapshotResponse requestBillItemsCombined(UUID tableId) {
         TableBill tableBill = tableBillRepo.findActiveBillByTableId(

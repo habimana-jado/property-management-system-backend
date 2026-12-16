@@ -11,6 +11,8 @@ spring:
         tenant_identifier_resolver: rw.afriteck.pms.common.tenant.HotelTenantIdentifierResolver
   flyway:
     enabled: true
+  messages:
+    basename: i18n/common,i18n/hotel,i18n/restaurant
   profiles:
     active: local
   servlet:

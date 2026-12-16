@@ -49,3 +49,67 @@
 .pms-indent-3 {
     margin-left: 4.5rem;
 }
+/* ---------- restaurant floor ---------- */
+.pms-legend { display: inline-flex; align-items: center; }
+.pms-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; }
+.pms-table { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 120px;
+    border-radius: 10px; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #fff; text-decoration: none; transition: transform .1s; }
+.pms-table:hover { transform: translateY(-2px); color: #fff; text-decoration: none; background: rgba(255,255,255,.16); }
+.pms-table-no { font-size: 1.6rem; font-weight: 600; }
+.pms-table-meta { opacity: .8; font-size: .85rem; }
+.pms-table-state { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; margin-top: 4px; }
+.pms-table-available { border-color: #2ecc71; } .pms-dot.pms-table-available { background: #2ecc71; }
+.pms-table-occupied  { border-color: #f39c12; } .pms-dot.pms-table-occupied  { background: #f39c12; }
+.pms-table-billed    { border-color: #3fa9f5; } .pms-dot.pms-table-billed    { background: #3fa9f5; }
+.pms-state-available { background: #2ecc71; } .pms-state-occupied { background: #f39c12; } .pms-state-billed { background: #3fa9f5; }
+.pms-actions .btn { margin: 0 .35rem .35rem 0; }
+
+/* ---------- order panel ---------- */
+.pms-menu-list { max-height: 320px; overflow-y: auto; }
+.pms-menu-category { margin: .6rem 0 .25rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+.pms-menu-item { display: flex; justify-content: space-between; width: 100%; padding: .5rem .75rem; margin-bottom: 4px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); border-radius: 6px; color: inherit; text-align: left; }
+.pms-menu-item:hover { background: rgba(255,255,255,.18); }
+.pms-menu-price { opacity: .8; }
+.pms-toast-area:empty { display: none; }
+
+/* ---------- printing: only the marked region ---------- */
+@media print {
+    body.pms-printing * { visibility: hidden !important; }
+    body.pms-printing .print-area.pms-printing, body.pms-printing .print-area.pms-printing * { visibility: visible !important; color: #000 !important; }
+    body.pms-printing .print-area.pms-printing { position: absolute; left: 0; top: 0; width: 100%; background: #fff; padding: 12px; }
+}
+
+/* ---------- buttons that must always be visible (the theme draws btn-outline-light at 12% white) ---------- */
+.btn-outline-light { color: #fff; border-color: rgba(255,255,255,.6); }
+.pms-btn-solid { background: #fff; border-color: #fff; color: #212529; font-weight: 500; }
+.pms-btn-solid:hover, .pms-btn-solid:focus { background: #e9ecef; border-color: #e9ecef; color: #212529; }
+
+/* ---------- modals: dark like the rest of the theme, so white text and translucent inputs stay readable ---------- */
+.modal-content { background: #1f2a3c; color: #fff; border: 1px solid rgba(255,255,255,.18); }
+.modal-header, .modal-footer { border-color: rgba(255,255,255,.15); }
+.modal-content .close { color: #fff; text-shadow: none; opacity: .8; }
+.modal-content .close:hover { opacity: 1; }
+.modal-content label { color: rgba(255,255,255,.9); }
+.modal-content .form-control { background-color: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); color: #fff !important; }
+.modal-content .form-control:focus { background-color: rgba(255,255,255,.18); }
+.modal-content .custom-control-label { color: #fff; }
+select.form-control option, .modal-content select option { color: #212529; background: #fff; }
+.modal-backdrop.show { opacity: .65; }
+
+/* ---------- order panel: dropdown with search ---------- */
+.pms-dd { position: relative; }
+.pms-dd-toggle { display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; border: 1px solid rgba(255,255,255,.3); }
+.pms-dd-toggle .zmdi { opacity: .8; }
+.pms-dd-panel { position: absolute; z-index: 1040; left: 0; right: 0; margin-top: 4px; padding: 8px;
+    background: #1f2a3c; border: 1px solid rgba(255,255,255,.25); border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.pms-dd-panel[hidden] { display: none; }
+.pms-dd-panel .pms-menu-list { max-height: 240px; }
+.pms-dd-panel .form-control { border: 1px solid rgba(255,255,255,.3); }
+
+/* ---------- staged lines ---------- */
+.pms-staged { list-style: none; margin: 0; padding: 0; }
+.pms-staged li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.pms-staged .pms-line-main { flex: 1; min-width: 0; }
+.pms-staged .pms-line-remarks { display: block; font-size: .8rem; opacity: .7; overflow-wrap: anywhere; }
+.pms-staged .pms-line-total { white-space: nowrap; opacity: .85; }

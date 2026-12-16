@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'floor')}">
+<head><title th:text="|#{restaurant.bill} ${snapshot.billNo()}|">Bill</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-6 offset-lg-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-3">
+                        <a class="btn pms-btn-solid btn-sm" th:href="@{/restaurant/tables/{t}(t=${tableId})}">
+                            <i class="zmdi zmdi-arrow-left"></i> <span th:text="#{restaurant.backToTable}">Back to table</span></a>
+                        <button type="button" class="btn btn-light btn-sm pms-print" data-print="#bill-area">
+                            <i class="zmdi zmdi-print"></i> <span th:text="#{common.print}">Print</span></button>
+                    </div>
+                    <div id="bill-area" class="print-area">
+                        <h5 class="text-center mb-0" th:text="${hotelName}">Hotel</h5>
+                        <div class="text-center pms-muted mb-3" th:text="${printedAt}">2026-12-15 19:30</div>
+                        <div class="d-flex justify-content-between">
+                            <span th:text="|#{restaurant.bill} ${snapshot.billNo()}|">Bill</span>
+                            <span th:text="|#{restaurant.table} ${snapshot.tableNumber()}|">Table</span>
+                        </div>
+                        <table class="table table-sm mt-2">
+                            <thead><tr>
+                                <th th:text="#{restaurant.item}">Item</th>
+                                <th class="text-right" th:text="#{restaurant.qty}">Qty</th>
+                                <th class="text-right" th:text="#{restaurant.unitPrice}">Price</th>
+                                <th class="text-right" th:text="#{restaurant.lineTotal}">Total</th>
+                            </tr></thead>
+                            <tbody>
+                            <tr th:each="l : ${snapshot.tableBillItemsCombined()}">
+                                <td th:text="${l.menuItemName()}">Burger</td>
+                                <td class="text-right" th:text="${l.quantity()}">2</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(l.unitPrice(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(l.lineTotal(),1,'COMMA',2,'POINT')}">0.00</td>
+                            </tr>
+                            </tbody>
+                            <tfoot>
+                            <tr><td colspan="3" class="text-right"><strong th:text="#{restaurant.total}">Total</strong></td>
+                                <td class="text-right"><strong th:text="${#numbers.formatDecimal(snapshot.totalAmount(),1,'COMMA',2,'POINT')}">0.00</strong></td></tr>
+                            </tfoot>
+                        </table>
+                        <div class="text-center pms-muted" th:text="#{restaurant.bill.thanks}">Thank you</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="scripts">
+    <script th:src="@{/assets/js/restaurant.js}"></script>
+</th:block>
+</body>
+</html>

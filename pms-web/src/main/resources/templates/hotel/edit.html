@@ -21,7 +21,7 @@
                         <div th:replace="~{fragments/form-fields :: input('websiteUrl', 'hotel.website', 'text', false, 'url')}"></div>
                         <div th:replace="~{fragments/form-fields :: input('slogan', 'hotel.slogan', 'text', false, 'off')}"></div>
                         <button type="submit" class="btn btn-light px-5" th:text="#{common.save}">Save</button>
-                        <a class="btn btn-outline-light px-4 ml-2" th:href="@{/hotel}" th:text="#{common.cancel}">Cancel</a>
+                        <a class="btn btn-light px-4 ml-2" th:href="@{/hotel}" th:text="#{common.cancel}">Cancel</a>
                     </form>
                 </div>
             </div>

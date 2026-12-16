@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'floor')}">
+<head><title th:text="#{restaurant.floor.title}">Floor</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" th:action="@{/restaurant/floor}" class="form-inline">
+                        <th:block th:if="${!scope.branchLocked() and scope.branches().size() > 1}">
+                            <label class="mr-2" for="branchId" th:text="#{restaurant.branch}">Branch</label>
+                            <select id="branchId" name="branchId" class="form-control mr-3" onchange="this.form.submit()">
+                                <option value="" th:text="#{restaurant.branch.choose}">Choose a branch</option>
+                                <option th:each="b : ${scope.branches()}" th:value="${b.id()}" th:text="${b.name()}"
+                                        th:selected="${scope.branch() != null and scope.branch().id() == b.id()}">Main</option>
+                            </select>
+                        </th:block>
+                        <th:block th:if="${scope.restaurants().size() > 1}">
+                            <label class="mr-2" for="restaurantId" th:text="#{restaurant.restaurant}">Restaurant</label>
+                            <select id="restaurantId" name="restaurantId" class="form-control mr-3" onchange="this.form.submit()">
+                                <option th:each="r : ${scope.restaurants()}" th:value="${r.id()}" th:text="${r.restaurantName()}"
+                                        th:selected="${scope.restaurant() != null and scope.restaurant().id() == r.id()}">Grill</option>
+                            </select>
+                        </th:block>
+                        <input type="hidden" name="branchId" th:if="${scope.branchLocked() and scope.branch() != null}" th:value="${scope.branch().id()}"/>
+                        <span class="ml-auto pms-legend" th:if="${scope.restaurant() != null}">
+                            <span class="pms-dot pms-table-available"></span> <span th:text="|#{table.status.AVAILABLE} (${free})|">Free</span>
+                            <span class="pms-dot pms-table-occupied ml-3"></span> <span th:text="|#{table.status.OCCUPIED} (${occupied})|">Occupied</span>
+                            <span class="pms-dot pms-table-billed ml-3"></span> <span th:text="|#{table.status.BILLED} (${billed})|">Billed</span>
+                        </span>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="alert alert-info" th:if="${scope.branch() == null}" th:text="#{restaurant.floor.pickBranch}">Choose a branch.</div>
+            <div class="alert alert-info" th:if="${scope.branch() != null and scope.restaurant() == null}" th:text="#{restaurant.floor.noRestaurant}">No restaurant.</div>
+
+            <div th:if="${scope.restaurant() != null}" th:fragment="grid" id="floor-grid"
+                 th:attr="hx-get=@{/restaurant/floor(branchId=${scope.branch().id()},restaurantId=${scope.restaurant().id()})}"
+                 hx-trigger="every 15s" hx-swap="outerHTML">
+                <div class="alert alert-info" th:if="${tables.isEmpty()}" th:text="#{restaurant.floor.noTables}">No tables.</div>
+                <div class="row">
+                    <div class="col-6 col-md-4 col-lg-3 col-xl-2 mb-3" th:each="t : ${tables}">
+                        <a class="pms-table" th:classappend="|pms-table-${#strings.toLowerCase(t.tableStatus())}|"
+                           th:href="@{/restaurant/tables/{id}(id=${t.id()})}">
+                            <span class="pms-table-no" th:text="${t.tableNumber()}">T1</span>
+                            <span class="pms-table-meta"><i class="zmdi zmdi-accounts"></i> <span th:text="${t.tableCapacity()}">4</span></span>
+                            <span class="pms-table-state" th:text="#{|table.status.${t.tableStatus()}|}">Free</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

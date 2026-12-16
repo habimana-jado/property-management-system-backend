@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'floor')}">
+<head><title th:text="|#{restaurant.table} ${table.tableNumber()}|">Table</title></head>
+<body>
+<th:block th:fragment="content">
+
+    <!-- kitchen / bar ticket, shown once right after an order is saved -->
+    <div class="row mt-3" th:if="${ticket != null}">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{restaurant.ticket.title}">Order tickets</div>
+                        <button type="button" class="btn btn-light px-4 pms-print" data-print="#ticket-area">
+                            <i class="zmdi zmdi-print"></i> <span th:text="#{common.print}">Print</span></button>
+                    </div>
+                    <hr>
+                    <div id="ticket-area" class="print-area">
+                        <div class="row">
+                            <div class="col-md-6" th:each="g : ${ticket.ticketGroups()}">
+                                <h6 th:text="#{${'menu.type.' + g.type()}} + ' - ' + #{restaurant.table} + ' ' + ${ticket.tableNumber()}">FOOD</h6>
+                                <ul class="list-unstyled mb-3">
+                                    <li th:each="i : ${g.items()}">
+                                        <strong th:text="|${i.transactionQuantity()} x ${i.menuMaster().menuItemName()}|">2 x Burger</strong>
+                                        <span class="pms-muted" th:if="${i.remarks() != null}" th:text="|(${i.remarks()})|"></span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="pms-muted" th:text="|#{restaurant.bill} ${ticket.billNo()}|">Bill</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+        <!-- ============ the bill ============ -->
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+                        <div>
+                            <div class="card-title mb-1">
+                                <span th:text="|#{restaurant.table} ${table.tableNumber()}|">Table T1</span>
+                                <span class="badge badge-pill ml-2 pms-state" th:classappend="|pms-state-${#strings.toLowerCase(table.tableStatus())}|"
+                                      th:text="#{|table.status.${table.tableStatus()}|}">Free</span>
+                            </div>
+                            <div class="pms-muted" th:if="${bill.billNo() != null}">
+                                <span th:text="|#{restaurant.bill} ${bill.billNo()}|">Bill</span> -
+                                <span th:text="#{|bill.status.${bill.billStatus()}|}">Open</span>
+                            </div>
+                        </div>
+                        <a class="btn pms-btn-solid btn-sm" th:href="@{/restaurant/floor}"><i class="zmdi zmdi-arrow-left"></i> <span th:text="#{restaurant.backToFloor}">Floor</span></a>
+                    </div>
+                    <hr>
+
+                    <div class="pms-muted" th:if="${bill.billNo() == null}" th:text="#{restaurant.bill.none}">No open bill.</div>
+
+                    <div class="table-responsive" th:if="${bill.billNo() != null}">
+                        <table class="table align-items-center table-flush">
+                            <thead><tr>
+                                <th th:text="#{restaurant.item}">Item</th>
+                                <th class="text-right" th:text="#{restaurant.qty}">Qty</th>
+                                <th class="text-right" th:text="#{restaurant.unitPrice}">Price</th>
+                                <th class="text-right" th:text="#{restaurant.lineTotal}">Total</th>
+                                <th></th>
+                            </tr></thead>
+                            <tbody>
+                            <tr th:each="i : ${bill.tableBillItems()}">
+                                <td th:text="${i.menuItemName()}">Burger</td>
+                                <td class="text-right" th:text="${i.transactionQuantity()}">1</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(i.unitPriceAtOrderTime(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(i.lineTotal(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right">
+                                    <button type="button" class="btn btn-sm btn-outline-danger pms-void-btn" th:if="${actions.voidItem()}"
+                                            data-toggle="modal" data-target="#voidModal"
+                                            th:attr="data-action=@{/restaurant/tables/{t}/items/{i}/void(t=${table.id()},i=${i.id()})},data-name=${i.menuItemName()}"
+                                            th:title="#{restaurant.void}"><i class="zmdi zmdi-delete"></i></button>
+                                </td>
+                            </tr>
+                            </tbody>
+                            <tfoot>
+                            <tr><td colspan="3" class="text-right" th:text="#{restaurant.total}">Total</td>
+                                <td class="text-right"><strong th:text="${#numbers.formatDecimal(bill.totalAmount(),1,'COMMA',2,'POINT')}">0.00</strong></td><td></td></tr>
+                            <tr><td colspan="3" class="text-right" th:text="#{restaurant.paid}">Paid</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(bill.amountPaid(),1,'COMMA',2,'POINT')}">0.00</td><td></td></tr>
+                            <tr><td colspan="3" class="text-right" th:text="#{restaurant.remaining}">Remaining</td>
+                                <td class="text-right"><strong th:text="${#numbers.formatDecimal(bill.remainingBalance(),1,'COMMA',2,'POINT')}">0.00</strong></td><td></td></tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="pms-actions" th:if="${bill.billNo() != null}">
+                        <form th:if="${actions.requestBill()}" th:action="@{/restaurant/tables/{t}/request-bill(t=${table.id()})}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-light"><i class="zmdi zmdi-receipt"></i> <span th:text="#{restaurant.requestBill}">Request bill</span></button>
+                        </form>
+                        <button type="button" class="btn btn-success" th:if="${actions.pay()}" data-toggle="modal" data-target="#payModal">
+                            <i class="zmdi zmdi-money"></i> <span th:text="#{restaurant.pay}">Pay</span></button>
+                        <button type="button" class="btn btn-light" th:if="${actions.split()}" data-toggle="modal" data-target="#splitModal">
+                            <i class="zmdi zmdi-call-split"></i> <span th:text="#{restaurant.split}">Split</span></button>
+                        <button type="button" class="btn btn-light" th:if="${actions.merge()}" data-toggle="modal" data-target="#mergeModal">
+                            <i class="zmdi zmdi-call-merge"></i> <span th:text="#{restaurant.merge}">Merge</span></button>
+                        <button type="button" class="btn btn-outline-warning" th:if="${actions.comp()}" data-toggle="modal" data-target="#compModal">
+                            <i class="zmdi zmdi-card-giftcard"></i> <span th:text="#{restaurant.comp}">Comp</span></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ the order panel ============ -->
+        <div class="col-lg-5" th:if="${actions.order()}">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{restaurant.newOrder}">New order</div>
+                    <hr>
+                    <form id="order-form" th:action="@{/restaurant/tables/{t}/orders(t=${table.id()})}" method="post">
+
+                        <div class="form-group">
+                            <label th:text="#{restaurant.item}">Item</label>
+                            <div class="pms-dd" id="menu-dd">
+                                <button type="button" class="form-control pms-dd-toggle" id="menu-dd-toggle" aria-haspopup="listbox" aria-expanded="false">
+                                    <span id="menu-dd-label" th:attr="data-placeholder=#{restaurant.menu.select}" th:text="#{restaurant.menu.select}">Select an item</span>
+                                    <i class="zmdi zmdi-chevron-down"></i>
+                                </button>
+                                <div class="pms-dd-panel" id="menu-dd-panel" hidden>
+                                    <input type="search" id="menu-search" class="form-control mb-2" autocomplete="off"
+                                           th:placeholder="#{restaurant.menu.search}">
+                                    <div id="menu-list" class="pms-menu-list" role="listbox">
+                                        <th:block th:each="g : ${menuGroups}">
+                                            <div class="pms-menu-category" th:if="${!g.category().isEmpty()}" th:text="${g.category()}">Drinks</div>
+                                            <button type="button" class="pms-menu-item" role="option" th:each="m : ${g.items()}"
+                                                    th:attr="data-menu-id=${m.id()},data-name=${m.menuItemName()},data-price=${m.unitPrice()}">
+                                                <span class="pms-menu-name" th:text="${m.menuItemName()}">Burger</span>
+                                                <span class="pms-menu-price" th:text="${#numbers.formatDecimal(m.unitPrice(),1,'COMMA',2,'POINT')}">0.00</span>
+                                            </button>
+                                        </th:block>
+                                        <div class="pms-muted p-2" th:if="${menuGroups.isEmpty()}" th:text="#{restaurant.menu.empty}">No menu items.</div>
+                                        <div class="pms-muted p-2" id="menu-nomatch" hidden th:text="#{restaurant.menu.noMatch}">No match.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="line-qty" th:text="#{restaurant.qty}">Qty</label>
+                            <input type="number" id="line-qty" class="form-control" min="1" max="999" value="1" inputmode="numeric">
+                        </div>
+                        <div class="form-group">
+                            <label for="line-remarks" th:text="#{restaurant.remarks}">Remarks</label>
+                            <input type="text" id="line-remarks" class="form-control" maxlength="200" autocomplete="off">
+                        </div>
+                        <button type="button" id="line-add" class="btn btn-light btn-block" disabled>
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{restaurant.line.add}">Add to order</span></button>
+
+                        <hr>
+                        <div class="pms-muted" id="staged-empty" th:text="#{restaurant.staged.empty}">Nothing added yet.</div>
+                        <ul class="pms-staged" id="staged-list"></ul>
+
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <div><span th:text="#{restaurant.staged.total}">Order total</span>: <strong id="staged-total">0.00</strong></div>
+                            <button type="submit" id="order-submit" class="btn btn-success px-4" disabled>
+                                <i class="zmdi zmdi-check"></i> <span th:text="#{restaurant.order.send}">Send order</span></button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ modals ============ -->
+    <div class="modal fade" id="payModal" tabindex="-1" role="dialog" th:if="${actions.pay()}">
+        <div class="modal-dialog" role="document"><div class="modal-content">
+            <form th:action="@{/restaurant/tables/{t}/pay(t=${table.id()})}" method="post">
+                <div class="modal-header"><h5 class="modal-title" th:text="#{restaurant.pay}">Pay</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <div class="form-group"><label for="pay-amount" th:text="#{restaurant.payment.amount}">Amount</label>
+                        <input id="pay-amount" name="amount" type="number" step="0.01" min="0.01" class="form-control" required
+                               th:value="${bill.remainingBalance()}"></div>
+                    <div class="form-group"><label for="pay-method" th:text="#{restaurant.payment.method}">Method</label>
+                        <select id="pay-method" name="method" class="form-control" required>
+                            <option th:each="m : ${paymentMethods}" th:value="${m}" th:text="#{|payment.method.${m}|}">Cash</option>
+                        </select></div>
+                    <div class="form-group"><label for="pay-ref" th:text="#{restaurant.payment.reference}">Reference</label>
+                        <input id="pay-ref" name="reference" type="text" maxlength="100" class="form-control"></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-success" th:text="#{restaurant.pay.confirm}">Record payment</button></div>
+            </form>
+        </div></div>
+    </div>
+
+    <div class="modal fade" id="voidModal" tabindex="-1" role="dialog" th:if="${actions.voidItem()}">
+        <div class="modal-dialog" role="document"><div class="modal-content">
+            <form method="post" action="#">
+                <div class="modal-header"><h5 class="modal-title"><span th:text="#{restaurant.void}">Void item</span>: <span id="void-name"></span></h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <div class="form-group"><label for="void-reason" th:text="#{restaurant.reason}">Reason</label>
+                        <input id="void-reason" name="reason" type="text" maxlength="250" class="form-control" required></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-danger" th:text="#{restaurant.void.confirm}">Void item</button></div>
+            </form>
+        </div></div>
+    </div>
+
+    <div class="modal fade" id="compModal" tabindex="-1" role="dialog" th:if="${actions.comp()}">
+        <div class="modal-dialog" role="document"><div class="modal-content">
+            <form th:action="@{/restaurant/tables/{t}/comp(t=${table.id()})}" method="post">
+                <div class="modal-header"><h5 class="modal-title" th:text="#{restaurant.comp}">Comp</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <p class="pms-muted" th:text="#{restaurant.comp.help}">Closes the bill with no payment.</p>
+                    <div class="form-group"><label for="comp-reason" th:text="#{restaurant.reason}">Reason</label>
+                        <input id="comp-reason" name="reason" type="text" maxlength="250" class="form-control" required></div>
+                    <div class="form-group"><label for="comp-auth" th:text="#{restaurant.comp.authorizedBy}">Authorised by</label>
+                        <input id="comp-auth" name="authorizedBy" type="text" maxlength="100" class="form-control" required></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-warning" th:text="#{restaurant.comp.confirm}">Comp bill</button></div>
+            </form>
+        </div></div>
+    </div>
+
+    <div class="modal fade" id="splitModal" tabindex="-1" role="dialog" th:if="${actions.split()}">
+        <div class="modal-dialog" role="document"><div class="modal-content">
+            <form th:action="@{/restaurant/tables/{t}/split(t=${table.id()})}" method="post">
+                <div class="modal-header"><h5 class="modal-title" th:text="#{restaurant.split}">Split</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <p class="pms-muted" th:text="#{restaurant.split.help}">Move lines to a free table. At least one line must stay.</p>
+                    <div class="form-group">
+                        <div class="custom-control custom-checkbox" th:each="i : ${bill.tableBillItems()}">
+                            <input type="checkbox" name="itemIds" class="custom-control-input" th:id="|split-${i.id()}|" th:value="${i.id()}">
+                            <label class="custom-control-label" th:for="|split-${i.id()}|" th:text="|${i.transactionQuantity()} x ${i.menuItemName()}|">1 x Burger</label>
+                        </div>
+                    </div>
+                    <div class="form-group"><label for="split-target" th:text="#{restaurant.split.target}">Move to table</label>
+                        <select id="split-target" name="targetTableId" class="form-control" required>
+                            <option th:each="t : ${freeTables}" th:if="${t.tableStatus().name() == 'AVAILABLE'}" th:value="${t.id()}" th:text="${t.tableNumber()}">T2</option>
+                        </select></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-light" th:text="#{restaurant.split.confirm}">Split</button></div>
+            </form>
+        </div></div>
+    </div>
+
+    <div class="modal fade" id="mergeModal" tabindex="-1" role="dialog" th:if="${actions.merge()}">
+        <div class="modal-dialog" role="document"><div class="modal-content">
+            <form th:action="@{/restaurant/tables/{t}/merge(t=${table.id()})}" method="post">
+                <div class="modal-header"><h5 class="modal-title" th:text="#{restaurant.merge}">Merge</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <p class="pms-muted" th:text="#{restaurant.merge.help}">Moves everything from the other table onto this one and frees it.</p>
+                    <div class="form-group"><label for="merge-source" th:text="#{restaurant.merge.source}">Merge from table</label>
+                        <select id="merge-source" name="sourceTableId" class="form-control" required>
+                            <option th:each="t : ${busyTables}" th:value="${t.id()}" th:text="${t.tableNumber()} + ' (' + #{${'table.status.' + t.tableStatus()}} + ')'">T2</option>
+                        </select></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-light" th:text="#{restaurant.merge.confirm}">Merge</button></div>
+            </form>
+        </div></div>
+    </div>
+</th:block>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/assets/js/restaurant.js}"></script>
+</th:block>
+</body>
+</html>

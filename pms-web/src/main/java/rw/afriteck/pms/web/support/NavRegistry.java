@@ -65,14 +65,21 @@ public class NavRegistry {
 
     // ---------- internals ----------
 
-    private Match match(String path) {                       // longest entry URL wins, visible or not
+    private Match match(String path) {                       // longest matching path wins, visible or not
         Match best = null;
+        int bestLen = -1;
         for (var e : sectionsByModule.entrySet()) {
             for (NavSectionDef s : e.getValue()) {
                 for (NavItemDef it : s.items()) {
-                    boolean hit = path.equals(it.url()) || path.startsWith(it.url() + "/");
-                    if (hit && (best == null || it.url().length() > best.item().url().length())) {
-                        best = new Match(e.getKey(), it);
+                    List<String> candidates = new ArrayList<>();
+                    candidates.add(it.url());
+                    candidates.addAll(it.prefixes());
+                    for (String c : candidates) {
+                        boolean hit = path.equals(c) || path.startsWith(c + "/");
+                        if (hit && c.length() > bestLen) {
+                            best = new Match(e.getKey(), it);
+                            bestLen = c.length();
+                        }
                     }
                 }
             }

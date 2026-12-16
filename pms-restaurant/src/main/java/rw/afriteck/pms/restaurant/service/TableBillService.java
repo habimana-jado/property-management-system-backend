@@ -3,10 +3,14 @@ package rw.afriteck.pms.restaurant.service;
 import org.springframework.transaction.annotation.Transactional;
 import rw.afriteck.pms.restaurant.dtos.*;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public interface TableBillService {
     TableBillResponse requestBill(UUID tableId);
+
+    /** Id of the table's OPEN / BILL_REQUESTED / PARTIALLY_PAID bill, if any (branch-checked). */
+     Optional<UUID> findActiveBillId(UUID tableId);
 
     BillSnapshotResponse requestBillItemsCombined(UUID tableId);
 
