@@ -19,8 +19,6 @@ import java.util.UUID;
         uniqueConstraints = {
                 @UniqueConstraint(name = "uk_restaurant_hotel_branch_name",
                         columnNames = {"hotel_branch_id", "restaurant_name"}),
-                @UniqueConstraint(name = "uk_restaurant_hotel_tin",
-                        columnNames = {"hotel_id", "tin_number"}),
                 @UniqueConstraint(name = "uk_restaurant_hotel_code",
                         columnNames = {"hotel_id", "restaurant_code"})
         })
@@ -32,7 +30,7 @@ public class Restaurant extends TenantOwned {
     @Column(nullable = false)
     private String restaurantName;
 
-    @Column(nullable = false)
+    /** Optional: small restaurants may have none, and several restaurants of one hotel may share the business TIN. */
     private String tinNumber;
 
     @Column(nullable = false, length = 6)

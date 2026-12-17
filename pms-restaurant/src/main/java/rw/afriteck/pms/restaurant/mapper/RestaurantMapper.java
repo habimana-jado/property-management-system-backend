@@ -17,6 +17,7 @@ public interface RestaurantMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "hotelBranch", ignore = true)
+    @Mapping(target = "restaurantCode", ignore = true)   // immutable: the service refuses a code on update
     void updateEntityFromRequest(CreateRestaurantRequest request, @MappingTarget Restaurant entity);
 
 }

@@ -29,9 +29,14 @@ public class WebExceptionHandler {
     }
 
     @ExceptionHandler({ForbiddenException.class, AccessDeniedException.class})
-    String forbidden(Exception e, HttpServletResponse res, Model model) {
-        res.setStatus(403);
+    String forbidden(Exception e, HttpServletRequest req, HttpServletResponse res, Model model) {
         model.addAttribute("message", e.getMessage());
+        if (Htmx.isRequest(req)) {                        // htmx ignores a 403 body, so show the reason as a toast
+            res.setHeader("HX-Retarget", "#toast-area");
+            res.setHeader("HX-Reswap", "beforeend");
+            return "fragments/toast :: error";
+        }
+        res.setStatus(403);
         return "error/403";
     }
 

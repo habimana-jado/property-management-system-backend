@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'restaurants')}">
+<head><title th:text="#{setup.restaurant.title}">Restaurants</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div th:replace="~{setup/fragments :: context('/admin/setup/restaurants', false)}"></div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-12">
+            <th:block th:if="${scope.branch() == null}"><div th:replace="~{setup/fragments :: empty}"></div></th:block>
+            <div class="card" th:if="${scope.branch() != null}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{setup.restaurant.title}">Restaurants</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}"
+                           th:href="@{/admin/setup/restaurants/new(branchId=${scope.branch().id()})}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{setup.restaurant.new}">New restaurant</span></a>
+                    </div>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{setup.col.name}">Name</th>
+                                <th scope="col" th:text="#{setup.restaurant.code}">Code</th>
+                                <th scope="col" th:text="#{setup.restaurant.tin}">TIN</th>
+                                <th scope="col" th:text="#{setup.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <th:block th:each="r : ${scope.restaurants()}">
+                                <tr th:replace="~{::row}"></tr>
+                            </th:block>
+                            <tr th:if="${scope.restaurants().isEmpty()}">
+                                <td colspan="5" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- one row; also returned alone after activate / deactivate (variable "r", flag "canManage") -->
+<tr th:fragment="row" th:id="|restaurant-${r.id()}|">
+    <td class="font-weight-bold" th:text="${r.restaurantName()}">Grill</td>
+    <td th:text="${r.restaurantCode()}">GRL</td>
+    <td th:text="${r.tinNumber()} ?: '-'">123456789</td>
+    <td>
+        <span class="badge badge-success" th:if="${r.status().name() == 'ACTIVE'}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${r.status().name() == 'ACTIVE'}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <a class="btn btn-sm btn-light" th:href="@{/admin/setup/tables(branchId=${r.hotelBranchId()},restaurantId=${r.id()})}"
+           th:title="#{setup.restaurant.tables}"><i class="zmdi zmdi-view-module"></i></a>
+        <a class="btn btn-sm btn-light" th:href="@{/admin/setup/menu(branchId=${r.hotelBranchId()},restaurantId=${r.id()})}"
+           th:title="#{setup.restaurant.menu}"><i class="zmdi zmdi-receipt"></i></a>
+        <th:block th:if="${canManage}">
+            <a class="btn btn-sm btn-light" th:href="@{/admin/setup/restaurants/{id}/edit(id=${r.id()})}" th:title="#{common.edit}">
+                <i class="zmdi zmdi-edit"></i></a>
+            <button type="button" class="btn btn-sm btn-danger" th:if="${r.status().name() == 'ACTIVE'}"
+                    th:hx-post="@{/admin/setup/restaurants/{id}/deactivate(id=${r.id()})}"
+                    th:hx-confirm="#{setup.restaurant.confirm.deactivate}"
+                    hx-target="closest tr" hx-swap="outerHTML" th:title="#{setup.deactivate}">
+                <i class="zmdi zmdi-block"></i></button>
+            <button type="button" class="btn btn-sm btn-success" th:unless="${r.status().name() == 'ACTIVE'}"
+                    th:hx-post="@{/admin/setup/restaurants/{id}/activate(id=${r.id()})}"
+                    hx-target="closest tr" hx-swap="outerHTML" th:title="#{setup.activate}">
+                <i class="zmdi zmdi-check"></i></button>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>

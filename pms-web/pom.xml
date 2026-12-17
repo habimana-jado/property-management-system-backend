@@ -39,7 +39,12 @@
             <artifactId>pms-restaurant</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- later steps add pms-pos, pms-credit, pms-expense, pms-stock here -->
+        <dependency>
+            <groupId>rw.afriteck.pms</groupId>
+            <artifactId>pms-stock</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- later steps add pms-pos, pms-credit, pms-expense here -->
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

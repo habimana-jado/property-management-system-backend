@@ -72,9 +72,9 @@ public class MenuMasterServiceImpl implements MenuMasterService {
     public Page<MenuMasterResponse> findByHotelBranchId(UUID hotelBranchId, Pageable pageable) {
         return hotelBranchId != null
                 ? menuMasterRepo.findByMenuCategoryRestaurantHotelBranchId(hotelBranchId, pageable)
-                    .map(menuMasterMapper::toResponse)
+                .map(menuMasterMapper::toResponse)
                 : menuMasterRepo.findAll(pageable)
-                    .map(menuMasterMapper::toResponse);
+                .map(menuMasterMapper::toResponse);
     }
 
     @Override
@@ -90,6 +90,8 @@ public class MenuMasterServiceImpl implements MenuMasterService {
     public MenuMasterResponse updateUnitPrice(UUID menuMasterId, BigDecimal unitPrice) {
         MenuMaster menuMaster = menuMasterRepo.findById(menuMasterId)
                 .orElseThrow(() -> new ResourceNotFoundException("Menu Master", menuMasterId));
+
+        branchAccess.require(menuMaster.getMenuCategory().getRestaurant());
 
         menuMaster.setUnitPrice(unitPrice);
         return menuMasterMapper.toResponse(menuMasterRepo.save(menuMaster));

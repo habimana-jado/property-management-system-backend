@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'branches')}">
+<head><title th:text="#{setup.branch.title}">Branches</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{setup.branch.title}">Branches</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}" th:href="@{/hotel/branches/new}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{setup.branch.new}">New branch</span></a>
+                    </div>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{setup.col.name}">Name</th>
+                                <th scope="col" th:text="#{setup.branch.location}">Location</th>
+                                <th scope="col" th:text="#{setup.branch.contact}">Contact</th>
+                                <th scope="col" th:text="#{setup.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <th:block th:each="b : ${branches}">
+                                <tr th:replace="~{::row}"></tr>
+                            </th:block>
+                            <tr th:if="${branches.isEmpty()}">
+                                <td colspan="5" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="pms-muted" th:text="#{setup.branch.hint}">Branches</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- one row; also returned alone after activate / deactivate (variable "b", flag "canManage") -->
+<tr th:fragment="row" th:id="|branch-${b.id()}|">
+    <td class="font-weight-bold" th:text="${b.name()}">Main</td>
+    <td th:text="${b.location()}">Kigali</td>
+    <td>
+        <span th:text="${b.contactNumber1()} ?: '-'">-</span>
+        <span th:if="${b.contactNumber2() != null}" th:text="|, ${b.contactNumber2()}|"></span>
+    </td>
+    <td>
+        <span class="badge badge-success" th:if="${b.status().name() == 'ACTIVE'}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${b.status().name() == 'ACTIVE'}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <th:block th:if="${canManage}">
+            <a class="btn btn-sm btn-light" th:href="@{/hotel/branches/{id}/edit(id=${b.id()})}" th:title="#{common.edit}">
+                <i class="zmdi zmdi-edit"></i></a>
+            <button type="button" class="btn btn-sm btn-danger" th:if="${b.status().name() == 'ACTIVE'}"
+                    th:hx-post="@{/hotel/branches/{id}/deactivate(id=${b.id()})}"
+                    th:hx-confirm="#{setup.branch.confirm.deactivate}"
+                    hx-target="closest tr" hx-swap="outerHTML" th:title="#{setup.deactivate}">
+                <i class="zmdi zmdi-block"></i></button>
+            <button type="button" class="btn btn-sm btn-success" th:unless="${b.status().name() == 'ACTIVE'}"
+                    th:hx-post="@{/hotel/branches/{id}/activate(id=${b.id()})}"
+                    hx-target="closest tr" hx-swap="outerHTML" th:title="#{setup.activate}">
+                <i class="zmdi zmdi-check"></i></button>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>

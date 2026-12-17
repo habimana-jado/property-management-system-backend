@@ -5,6 +5,7 @@ import java.util.UUID;
 public record MenuCategoryResponse(
         UUID id,
         String name,
-        UUID restaurantId
+        UUID restaurantId,
+        Integer displayOrder
 ) {
 }

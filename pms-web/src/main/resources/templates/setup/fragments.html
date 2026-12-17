@@ -1,0 +1,34 @@
+<!-- setup/fragments.html : the branch / restaurant picker shared by the setup lists -->
+<div class="card" th:fragment="context(action, withRestaurant)">
+    <div class="card-body py-3">
+        <form method="get" th:action="@{${action}}" class="form-inline">
+            <th:block th:if="${!scope.branchLocked() and scope.branches().size() > 1}">
+                <label class="mr-2" for="branchId" th:text="#{restaurant.branch}">Branch</label>
+                <select id="branchId" name="branchId" class="form-control mr-3" onchange="this.form.submit()">
+                    <option value="" th:text="#{restaurant.branch.choose}">Choose a branch</option>
+                    <option th:each="b : ${scope.branches()}" th:value="${b.id()}" th:text="${b.name()}"
+                            th:selected="${scope.branch() != null and scope.branch().id() == b.id()}">Main</option>
+                </select>
+            </th:block>
+            <input type="hidden" name="branchId" th:if="${scope.branchLocked() and scope.branch() != null}" th:value="${scope.branch().id()}"/>
+            <th:block th:if="${withRestaurant and scope.restaurants().size() > 0}">
+                <label class="mr-2" for="restaurantId" th:text="#{restaurant.restaurant}">Restaurant</label>
+                <select id="restaurantId" name="restaurantId" class="form-control mr-3" onchange="this.form.submit()">
+                    <option th:each="r : ${scope.restaurants()}" th:value="${r.id()}"
+                            th:text="${r.status().name() == 'ACTIVE'} ? ${r.restaurantName()} : |${r.restaurantName()} (#{common.inactive})|"
+                            th:selected="${scope.restaurant() != null and scope.restaurant().id() == r.id()}">Grill</option>
+                </select>
+            </th:block>
+        </form>
+    </div>
+</div>
+
+<!-- hint shown when the page has no restaurant to work on -->
+<div th:fragment="empty">
+    <div class="alert alert-info" th:if="${scope.branch() == null}" th:text="#{setup.pickBranch}">Choose a branch.</div>
+    <div class="alert alert-info" th:if="${scope.branch() != null and scope.restaurant() == null}">
+        <span th:text="#{setup.noRestaurant}">No restaurant yet.</span>
+        <a th:if="${@uiUser.has('RESTAURANT_SETUP_MANAGE')}" class="alert-link"
+           th:href="@{/admin/setup/restaurants/new(branchId=${scope.branch().id()})}" th:text="#{setup.restaurant.new}">New restaurant</a>
+    </div>
+</div>

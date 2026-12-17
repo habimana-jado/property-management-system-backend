@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'categories')}">
+<head><title th:text="${editing} ? #{setup.category.edit} : #{setup.category.new}">Category</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="${editing} ? #{setup.category.edit} : #{setup.category.new}">Category</div>
+                    <p class="pms-muted mb-0" th:text="${editing} ? ${restaurant.restaurantName()} : ${scope.restaurant().restaurantName()}">Grill</p>
+                    <hr>
+                    <form th:action="${editing} ? @{/admin/setup/categories/{id}(id=${category.id()})} : @{/admin/setup/categories(branchId=${scope.branchId()},restaurantId=${scope.restaurantId()})}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                        </div>
+                        <div th:replace="~{fragments/form-fields :: input('name', 'setup.col.name', 'text', true, 'off')}"></div>
+                        <div th:replace="~{fragments/form-fields :: input('displayOrder', 'setup.category.order', 'number', false, 'off')}"></div>
+                        <small class="form-text pms-muted mb-3" th:text="#{setup.category.order.hint}">Smaller numbers come first.</small>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-light px-5" th:text="#{common.save}">Save</button>
+                            <a class="btn btn-light px-4 ml-2"
+                               th:href="@{/admin/setup/categories(branchId=${editing} ? ${restaurant.hotelBranchId()} : ${scope.branchId()},restaurantId=${editing} ? ${restaurant.id()} : ${scope.restaurantId()})}"
+                               th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

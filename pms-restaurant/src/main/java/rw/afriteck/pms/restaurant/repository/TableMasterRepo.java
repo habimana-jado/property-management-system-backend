@@ -12,4 +12,6 @@ public interface TableMasterRepo extends JpaRepository<TableMaster, UUID> {
     Page<TableMaster> findByRestaurantIdAndRecordStatus(UUID restaurantId, ERecordStatus recordStatus, Pageable pageable);
 
     Page<TableMaster> findByRestaurantHotelBranchId(UUID hotelBranchId, Pageable pageable);
+
+    boolean existsByRestaurantIdAndTableStatusNot(UUID restaurantId, rw.afriteck.pms.restaurant.enums.ETableStatus status);
 }

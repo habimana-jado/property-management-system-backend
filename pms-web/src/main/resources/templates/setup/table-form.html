@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'tables')}">
+<head><title th:text="${editing} ? #{setup.table.edit} : #{setup.table.new}">Table</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="${editing} ? #{setup.table.edit} : #{setup.table.new}">Table</div>
+                    <p class="pms-muted mb-0" th:text="${editing} ? ${restaurant.restaurantName()} : ${scope.restaurant().restaurantName()}">Grill</p>
+                    <hr>
+                    <form th:action="${editing} ? @{/admin/setup/tables/{id}(id=${table.id()})} : @{/admin/setup/tables(branchId=${scope.branchId()},restaurantId=${scope.restaurantId()})}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                        </div>
+                        <div th:replace="~{fragments/form-fields :: input('tableNumber', 'setup.table.number', 'text', true, 'off')}"></div>
+                        <div th:replace="~{fragments/form-fields :: input('tableCapacity', 'setup.table.capacity', 'number', true, 'off')}"></div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-light px-5" th:text="#{common.save}">Save</button>
+                            <a class="btn btn-light px-4 ml-2"
+                               th:href="@{/admin/setup/tables(branchId=${editing} ? ${restaurant.hotelBranchId()} : ${scope.branchId()},restaurantId=${editing} ? ${restaurant.id()} : ${scope.restaurantId()})}"
+                               th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6" th:unless="${editing}">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{setup.table.bulk.title}">Add several</div>
+                    <p class="pms-muted mb-0" th:text="#{setup.table.bulk.hint}">Creates T1 to T12.</p>
+                    <hr>
+                    <form th:action="@{/admin/setup/tables/bulk(branchId=${scope.branchId()},restaurantId=${scope.restaurantId()})}"
+                          th:object="${bulk}" method="post" novalidate>
+                        <div th:replace="~{fragments/form-fields :: input('prefix', 'setup.table.bulk.prefix', 'text', false, 'off')}"></div>
+                        <div class="form-row">
+                            <div class="col-6"><div th:replace="~{fragments/form-fields :: input('from', 'setup.table.bulk.from', 'number', true, 'off')}"></div></div>
+                            <div class="col-6"><div th:replace="~{fragments/form-fields :: input('to', 'setup.table.bulk.to', 'number', true, 'off')}"></div></div>
+                        </div>
+                        <div th:replace="~{fragments/form-fields :: input('capacity', 'setup.table.capacity', 'number', true, 'off')}"></div>
+                        <button type="submit" class="btn btn-light px-5" th:text="#{setup.table.bulk.submit}">Create tables</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

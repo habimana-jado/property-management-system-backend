@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'categories')}">
+<head><title th:text="#{setup.category.title}">Menu categories</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div th:replace="~{setup/fragments :: context('/admin/setup/categories', true)}"></div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-12">
+            <th:block th:if="${scope.restaurant() == null}"><div th:replace="~{setup/fragments :: empty}"></div></th:block>
+            <div class="card" th:if="${scope.restaurant() != null}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="|#{setup.category.title} - ${scope.restaurant().restaurantName()}|">Categories</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}"
+                           th:href="@{/admin/setup/categories/new(branchId=${scope.branchId()},restaurantId=${scope.restaurantId()})}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{setup.category.new}">New category</span></a>
+                    </div>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{setup.category.order}">Order</th>
+                                <th scope="col" th:text="#{setup.col.name}">Name</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="c : ${categories}">
+                                <td th:text="${c.displayOrder()} ?: '-'">1</td>
+                                <td class="font-weight-bold" th:text="${c.name()}">Drinks</td>
+                                <td class="text-right text-nowrap">
+                                    <a class="btn btn-sm btn-light" th:href="@{/admin/setup/menu(branchId=${scope.branchId()},restaurantId=${scope.restaurantId()},categoryId=${c.id()})}"
+                                       th:title="#{setup.category.items}"><i class="zmdi zmdi-receipt"></i></a>
+                                    <a class="btn btn-sm btn-light" th:if="${canManage}" th:href="@{/admin/setup/categories/{id}/edit(id=${c.id()})}"
+                                       th:title="#{common.edit}"><i class="zmdi zmdi-edit"></i></a>
+                                </td>
+                            </tr>
+                            <tr th:if="${categories.isEmpty()}">
+                                <td colspan="3" class="text-center pms-muted" th:text="#{setup.category.none}">No categories yet</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="pms-muted" th:text="#{setup.category.hint}">Categories group the menu.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

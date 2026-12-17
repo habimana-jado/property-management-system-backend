@@ -13,6 +13,7 @@ public enum EPackageType {
     SHORT,
     DOUBLE_SHORT,
     PACKET,
-    DOZEN
+    DOZEN,
+    CUP
 
 }

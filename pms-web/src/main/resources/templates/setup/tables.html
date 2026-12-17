@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'tables')}">
+<head><title th:text="#{setup.table.title}">Tables</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div th:replace="~{setup/fragments :: context('/admin/setup/tables', true)}"></div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-12">
+            <th:block th:if="${scope.restaurant() == null}"><div th:replace="~{setup/fragments :: empty}"></div></th:block>
+            <div class="card" th:if="${scope.restaurant() != null}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="|#{setup.table.title} - ${scope.restaurant().restaurantName()}|">Tables</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}"
+                           th:href="@{/admin/setup/tables/new(branchId=${scope.branchId()},restaurantId=${scope.restaurantId()})}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{setup.table.new}">New table</span></a>
+                    </div>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{setup.table.number}">Table</th>
+                                <th scope="col" th:text="#{setup.table.capacity}">Seats</th>
+                                <th scope="col" th:text="#{setup.table.state}">State</th>
+                                <th scope="col" th:text="#{setup.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <th:block th:each="t : ${tables}">
+                                <tr th:replace="~{::row}"></tr>
+                            </th:block>
+                            <tr th:if="${tables.isEmpty()}">
+                                <td colspan="5" class="text-center pms-muted" th:text="#{setup.table.none}">No tables yet</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="pms-muted" th:text="#{setup.table.count(${tables.size()})}">12 tables</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- one row; also returned alone after activate / deactivate (variable "t", flag "canManage") -->
+<tr th:fragment="row" th:id="|table-${t.id()}|">
+    <td class="font-weight-bold" th:text="${t.tableNumber()}">T1</td>
+    <td th:text="${t.tableCapacity()}">4</td>
+    <td th:text="#{|table.status.${t.tableStatus()}|}">Free</td>
+    <td>
+        <span class="badge badge-success" th:if="${t.recordStatus().name() == 'ACTIVE'}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${t.recordStatus().name() == 'ACTIVE'}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <th:block th:if="${canManage}">
+            <a class="btn btn-sm btn-light" th:href="@{/admin/setup/tables/{id}/edit(id=${t.id()})}" th:title="#{common.edit}">
+                <i class="zmdi zmdi-edit"></i></a>
+            <button type="button" class="btn btn-sm btn-danger" th:if="${t.recordStatus().name() == 'ACTIVE'}"
+                    th:hx-post="@{/admin/setup/tables/{id}/deactivate(id=${t.id()})}"
+                    th:hx-confirm="#{setup.table.confirm.deactivate}"
+                    hx-target="closest tr" hx-swap="outerHTML" th:title="#{setup.deactivate}">
+                <i class="zmdi zmdi-block"></i></button>
+            <button type="button" class="btn btn-sm btn-success" th:unless="${t.recordStatus().name() == 'ACTIVE'}"
+                    th:hx-post="@{/admin/setup/tables/{id}/activate(id=${t.id()})}"
+                    hx-target="closest tr" hx-swap="outerHTML" th:title="#{setup.activate}">
+                <i class="zmdi zmdi-check"></i></button>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>

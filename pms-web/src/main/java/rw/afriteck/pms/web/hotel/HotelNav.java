@@ -21,6 +21,8 @@ class HotelNav implements NavContributor {
     public List<NavSectionDef> sections() {
         return List.of(new NavSectionDef("nav.section.hotel", List.of(
                 NavItemDef.of("hotel", "zmdi zmdi-city-alt", "/hotel",
-                        HotelPermissions.Code.PROFILE_VIEW, HotelPermissions.Code.PROFILE_MANAGE))));
+                        HotelPermissions.Code.PROFILE_VIEW, HotelPermissions.Code.PROFILE_MANAGE),
+                NavItemDef.of("branches", "zmdi zmdi-store", "/hotel/branches",
+                        HotelPermissions.Code.BRANCH_VIEW, HotelPermissions.Code.BRANCH_MANAGE))));
     }
 }

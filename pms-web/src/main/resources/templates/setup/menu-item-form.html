@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'menuItems')}">
+<head><title th:text="${editing} ? #{setup.menu.edit} : #{setup.menu.new}">Menu item</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="${editing} ? #{setup.menu.edit} : #{setup.menu.new}">Menu item</div>
+                    <p class="pms-muted mb-0" th:text="${editing} ? ${restaurant.restaurantName()} : ${scope.restaurant().restaurantName()}">Grill</p>
+                    <hr>
+                    <form th:action="${editing} ? @{/admin/setup/menu/{id}(id=${item.id()})} : @{/admin/setup/menu(branchId=${scope.branchId()},restaurantId=${scope.restaurantId()})}"
+                          th:object="${form}" method="post" novalidate id="menu-item-form">
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                        </div>
+
+                        <div th:replace="~{fragments/form-fields :: input('menuItemName', 'setup.col.name', 'text', true, 'off')}"></div>
+
+                        <div class="form-row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="menuCategoryId"><span th:text="#{setup.menu.category}">Category</span><span class="text-warning"> *</span></label>
+                                    <select class="form-control" th:field="*{menuCategoryId}" th:errorclass="is-invalid">
+                                        <option value="" th:text="#{setup.menu.category.choose}">Choose a category</option>
+                                        <option th:each="c : ${categories}" th:value="${c.id()}" th:text="${c.name()}">Drinks</option>
+                                    </select>
+                                    <div class="invalid-feedback" th:errors="*{menuCategoryId}">error</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <th:block th:if="${canChangePrice}">
+                                    <div th:replace="~{fragments/form-fields :: input('unitPrice', 'setup.menu.price', 'number', true, 'off')}"></div>
+                                </th:block>
+                                <div class="form-group" th:unless="${canChangePrice}">
+                                    <label th:text="#{setup.menu.price}">Price</label>
+                                    <input type="text" class="form-control" th:value="${form.unitPrice}" readonly>
+                                    <input type="hidden" th:field="*{unitPrice}">
+                                    <small class="form-text pms-muted" th:text="#{setup.menu.price.locked}">You are not allowed to change prices.</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="col-md-6"><div th:replace="~{fragments/form-fields :: enumSelect('menuItemType', 'setup.menu.type', ${types}, 'menu.type.')}"></div></div>
+                            <div class="col-md-6"><div th:replace="~{fragments/form-fields :: enumSelect('packageType', 'setup.menu.package', ${packages}, 'package.type.')}"></div></div>
+                        </div>
+
+                        <hr>
+                        <div class="form-group">
+                            <div class="icheck-material-white">
+                                <input type="checkbox" th:field="*{trackInventory}"/>
+                                <label th:for="${#ids.prev('trackInventory')}" th:text="#{setup.menu.track}">Deduct stock when sold</label>
+                            </div>
+                        </div>
+
+                        <div id="stock-link" class="pl-3 border-left">
+                            <div class="form-group">
+                                <div class="custom-control custom-radio custom-control-inline">
+                                    <input type="radio" class="custom-control-input" th:field="*{stockSource}" value="ITEM">
+                                    <label class="custom-control-label" th:for="${#ids.prev('stockSource')}" th:text="#{setup.menu.stock.item}">Stock item</label>
+                                </div>
+                                <div class="custom-control custom-radio custom-control-inline">
+                                    <input type="radio" class="custom-control-input" th:field="*{stockSource}" value="RECIPE">
+                                    <label class="custom-control-label" th:for="${#ids.prev('stockSource')}" th:text="#{setup.menu.stock.recipe}">Recipe</label>
+                                </div>
+                            </div>
+
+                            <div class="form-group" id="pick-item">
+                                <label for="stockItemId" th:text="#{setup.menu.stock.item}">Stock item</label>
+                                <input type="search" class="form-control mb-2" autocomplete="off" th:placeholder="#{setup.menu.stock.search}"
+                                       name="q" th:hx-get="@{/admin/setup/menu/stock-options}" hx-vals='{"source":"ITEM"}'
+                                       hx-trigger="keyup changed delay:300ms" hx-target="#stockItemId" hx-swap="innerHTML">
+                                <select class="form-control" th:field="*{stockItemId}" th:errorclass="is-invalid">
+                                    <option value="" th:text="#{setup.menu.stock.choose}">- choose -</option>
+                                    <option th:if="${form.stockItemId != null and stockItemLabel != null}" th:value="${form.stockItemId}"
+                                            th:text="${stockItemLabel}" selected>Flour (FLR)</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{stockItemId}">error</div>
+                            </div>
+
+                            <div class="form-group" id="pick-recipe">
+                                <label for="recipeId" th:text="#{setup.menu.stock.recipe}">Recipe</label>
+                                <input type="search" class="form-control mb-2" autocomplete="off" th:placeholder="#{setup.menu.stock.search}"
+                                       name="q" th:hx-get="@{/admin/setup/menu/stock-options}" hx-vals='{"source":"RECIPE"}'
+                                       hx-trigger="keyup changed delay:300ms" hx-target="#recipeId" hx-swap="innerHTML">
+                                <select class="form-control" th:field="*{recipeId}" th:errorclass="is-invalid">
+                                    <option value="" th:text="#{setup.menu.stock.choose}">- choose -</option>
+                                    <option th:if="${form.recipeId != null and recipeLabel != null}" th:value="${form.recipeId}"
+                                            th:text="${recipeLabel}" selected>Pizza</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{recipeId}">error</div>
+                            </div>
+                            <small class="form-text pms-muted" th:text="#{setup.menu.stock.hint}">Stock is deducted once per sale.</small>
+                        </div>
+
+                        <div class="form-group mt-3">
+                            <button type="submit" class="btn btn-light px-5" th:text="#{common.save}">Save</button>
+                            <a class="btn btn-light px-4 ml-2"
+                               th:href="@{/admin/setup/menu(branchId=${editing} ? ${restaurant.hotelBranchId()} : ${scope.branchId()},restaurantId=${editing} ? ${restaurant.id()} : ${scope.restaurantId()})}"
+                               th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- <option> list returned by the stock typeahead (htmx) -->
+<th:block th:fragment="stockOptions">
+    <option value="" th:text="#{setup.menu.stock.choose}">- choose -</option>
+    <option th:each="o : ${options}" th:value="${o.key}" th:text="${o.value}" th:selected="${selected != null and selected == o.key}">Flour (FLR)</option>
+</th:block>
+
+<th:block th:fragment="scripts">
+    <script>
+        (function () {
+            var form = document.getElementById('menu-item-form');
+            if (!form) return;
+            var track = form.querySelector('input[name="trackInventory"][type="checkbox"]');
+            var panel = document.getElementById('stock-link');
+            var pickItem = document.getElementById('pick-item');
+            var pickRecipe = document.getElementById('pick-recipe');
+            function refresh() {
+                var on = track && track.checked;
+                panel.style.display = on ? '' : 'none';
+                var recipe = form.querySelector('input[name="stockSource"]:checked');
+                var byRecipe = recipe && recipe.value === 'RECIPE';
+                pickItem.style.display = byRecipe ? 'none' : '';
+                pickRecipe.style.display = byRecipe ? '' : 'none';
+            }
+            form.addEventListener('change', refresh);
+            refresh();
+        })();
+    </script>
+</th:block>
+</body>
+</html>

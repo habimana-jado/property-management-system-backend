@@ -39,6 +39,7 @@ public class RestaurantServiceImpl implements RestaurantService {
     private final MenuMasterRepo menuMasterRepo;
     private final MenuMasterMapper menuMasterMapper;
     private final RestaurantBranchAccess branchAccess;
+    private final rw.afriteck.pms.restaurant.repository.TableMasterRepo tableMasterRepo;
 
     @Override
     @Transactional
@@ -76,7 +77,7 @@ public class RestaurantServiceImpl implements RestaurantService {
         branchAccess.requireBranch(hotelBranch.getId());
 
         Restaurant restaurant = restaurantRepo.findById(id)
-                        .orElseThrow(()->new ResourceNotFoundException("Restaurant", id));
+                .orElseThrow(()->new ResourceNotFoundException("Restaurant", id));
 
         branchAccess.require(restaurant);
 
@@ -144,6 +145,11 @@ public class RestaurantServiceImpl implements RestaurantService {
                 .orElseThrow(()->new ResourceNotFoundException("Restaurant", restaurantId));
         branchAccess.require(restaurant);
 
+        if (tableMasterRepo.existsByRestaurantIdAndTableStatusNot(restaurantId,
+                rw.afriteck.pms.restaurant.enums.ETableStatus.AVAILABLE)) {
+            throw new BusinessRuleViolationException("RESTAURANT_HAS_OPEN_BILLS",
+                    "This restaurant has tables with open bills; settle them before deactivating it");
+        }
         restaurant.setStatus(ERecordStatus.INACTIVE);
         return restaurantMapper.toResponse(restaurantRepo.save(restaurant));
     }

@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rw.afriteck.pms.common.enums.ERecordStatus;
+import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
 import rw.afriteck.pms.common.exception.ResourceNotFoundException;
 import rw.afriteck.pms.common.tenant.TenantContext;
 import rw.afriteck.pms.restaurant.dtos.CreateTableMasterRequest;
@@ -72,9 +73,9 @@ public class TableMasterServiceImpl implements TableMasterService {
     public Page<TableMasterResponse> findByHotelBranchId(UUID hotelBranchId, Pageable pageable) {
         return hotelBranchId != null
                 ? tableMasterRepo.findByRestaurantHotelBranchId(hotelBranchId, pageable)
-                    .map(tableMasterMapper::toResponse)
+                .map(tableMasterMapper::toResponse)
                 : tableMasterRepo.findAll(pageable)
-                    .map(tableMasterMapper::toResponse);
+                .map(tableMasterMapper::toResponse);
     }
 
     @Override
@@ -123,6 +124,11 @@ public class TableMasterServiceImpl implements TableMasterService {
                 .orElseThrow(() -> new ResourceNotFoundException("Table Master", id));
         branchAccess.require(tableMaster);
 
+        if (tableMaster.getTableStatus() != ETableStatus.AVAILABLE) {
+            // an occupied or billed table has an open bill; hiding it would strand that bill
+            throw new BusinessRuleViolationException("TABLE_IN_USE",
+                    "Table " + tableMaster.getTableNumber() + " has an open bill and cannot be deactivated");
+        }
         tableMaster.setRecordStatus(ERecordStatus.INACTIVE);
         TableMaster saved = tableMasterRepo.save(tableMaster);
         return tableMasterMapper.toResponse(saved);

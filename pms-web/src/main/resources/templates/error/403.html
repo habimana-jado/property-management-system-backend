@@ -8,6 +8,7 @@
         <div class="card-content p-2 text-center">
             <div class="card-title text-uppercase py-3" th:text="#{error.403.title}">Forbidden Page</div>
             <p th:text="#{error.403.text}">The server understands your request but refuses to authorize it.</p>
+            <p class="pms-muted" th:if="${message != null and message != 'Access Denied'}" th:text="${message}"></p>
             <a class="btn btn-light btn-block" th:href="@{/}" th:text="#{error.back}">Back</a>
         </div>
     </div></div>

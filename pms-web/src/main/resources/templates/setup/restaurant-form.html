@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'restaurants')}">
+<head><title th:text="${editing} ? #{setup.restaurant.edit} : #{setup.restaurant.new}">Restaurant</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="${editing} ? #{setup.restaurant.edit} : #{setup.restaurant.new}">Restaurant</div>
+                    <p class="pms-muted" th:unless="${editing}" th:text="|#{restaurant.branch}: ${scope.branch().name()}|">Branch: Main</p>
+                    <hr>
+                    <form th:action="${editing} ? @{/admin/setup/restaurants/{id}(id=${restaurant.id()})} : @{/admin/setup/restaurants(branchId=${scope.branch().id()})}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                        </div>
+                        <div th:replace="~{fragments/form-fields :: input('restaurantName', 'setup.col.name', 'text', true, 'off')}"></div>
+                        <div th:replace="~{fragments/form-fields :: input('tinNumber', 'setup.restaurant.tin', 'text', false, 'off')}"></div>
+
+                        <th:block th:unless="${editing}">
+                            <div th:replace="~{fragments/form-fields :: input('restaurantCode', 'setup.restaurant.code', 'text', true, 'off')}"></div>
+                            <small class="form-text pms-muted mb-3" th:text="#{setup.restaurant.code.hint}">2-6 letters or digits</small>
+                        </th:block>
+                        <div class="form-group" th:if="${editing}">
+                            <label th:text="#{setup.restaurant.code}">Code</label>
+                            <input type="text" class="form-control" th:value="${restaurant.restaurantCode()}" readonly>
+                            <small class="form-text pms-muted" th:text="#{setup.restaurant.code.fixed}">The code cannot be changed.</small>
+                        </div>
+
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-light px-5" th:text="#{common.save}">Save</button>
+                            <a class="btn btn-light px-4 ml-2" th:href="@{/admin/setup/restaurants(branchId=${editing} ? ${restaurant.hotelBranchId()} : ${scope.branch().id()})}"
+                               th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>
