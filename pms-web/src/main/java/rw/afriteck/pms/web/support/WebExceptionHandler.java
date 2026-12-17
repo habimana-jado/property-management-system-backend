@@ -1,6 +1,7 @@
 package rw.afriteck.pms.web.support;
 
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -17,6 +18,7 @@ import rw.afriteck.pms.common.exception.ResourceNotFoundException;
  * HTML errors for the browser UI. pms-common's GlobalExceptionHandler is a global @RestControllerAdvice that
  * answers with JSON, so this advice must outrank it (HIGHEST_PRECEDENCE); basePackages keeps it off the REST API.
  */
+@Slf4j
 @ControllerAdvice(basePackages = "rw.afriteck.pms.web")
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class WebExceptionHandler {
@@ -30,6 +32,7 @@ public class WebExceptionHandler {
 
     @ExceptionHandler({ForbiddenException.class, AccessDeniedException.class})
     String forbidden(Exception e, HttpServletRequest req, HttpServletResponse res, Model model) {
+        log.warn("Forbidden: {} {} ({}: {})", req.getMethod(), req.getRequestURI(), e.getClass().getSimpleName(), e.getMessage());
         model.addAttribute("message", e.getMessage());
         if (Htmx.isRequest(req)) {                        // htmx ignores a 403 body, so show the reason as a toast
             res.setHeader("HX-Retarget", "#toast-area");
@@ -48,6 +51,7 @@ public class WebExceptionHandler {
     /** The closest handler wins, so NotFound stays above. Rule violations show as a toast (htmx) or an error page. */
     @ExceptionHandler(BusinessException.class)
     String business(BusinessException e, HttpServletRequest req, HttpServletResponse res, Model model) {
+        log.info("Rule violation: {} {} ({})", req.getMethod(), req.getRequestURI(), e.getMessage());
         model.addAttribute("message", e.getMessage());
         if (Htmx.isRequest(req)) {
             res.setHeader("HX-Retarget", "#toast-area");

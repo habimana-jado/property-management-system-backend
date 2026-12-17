@@ -121,15 +121,14 @@
         <th:block th:if="${canManage}">
             <a class="btn btn-sm btn-light" th:href="@{/admin/setup/menu/{id}/edit(id=${row.item().id()})}" th:title="#{common.edit}">
                 <i class="zmdi zmdi-edit"></i></a>
-            <button type="button" class="btn btn-sm btn-danger" th:if="${row.item().status().name() == 'ACTIVE'}"
-                    th:hx-post="@{/admin/setup/menu/{id}/deactivate(id=${row.item().id()})}"
-                    th:hx-confirm="#{setup.menu.confirm.deactivate}"
-                    hx-target="closest tr" hx-swap="outerHTML" th:title="#{setup.deactivate}">
-                <i class="zmdi zmdi-block"></i></button>
-            <button type="button" class="btn btn-sm btn-success" th:unless="${row.item().status().name() == 'ACTIVE'}"
-                    th:hx-post="@{/admin/setup/menu/{id}/activate(id=${row.item().id()})}"
-                    hx-target="closest tr" hx-swap="outerHTML" th:title="#{setup.activate}">
-                <i class="zmdi zmdi-check"></i></button>
+            <form class="d-inline" method="post" th:if="${row.item().status().name() == 'ACTIVE'}" th:action="@{/admin/setup/menu/{id}/deactivate(id=${row.item().id()})}" th:hx-post="@{/admin/setup/menu/{id}/deactivate(id=${row.item().id()})}" th:hx-confirm="#{setup.menu.confirm.deactivate}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-danger" th:title="#{setup.deactivate}"><i class="zmdi zmdi-block"></i></button>
+            </form>
+            <form class="d-inline" method="post" th:unless="${row.item().status().name() == 'ACTIVE'}" th:action="@{/admin/setup/menu/{id}/activate(id=${row.item().id()})}" th:hx-post="@{/admin/setup/menu/{id}/activate(id=${row.item().id()})}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-success" th:title="#{setup.activate}"><i class="zmdi zmdi-check"></i></button>
+            </form>
         </th:block>
     </td>
 </tr>

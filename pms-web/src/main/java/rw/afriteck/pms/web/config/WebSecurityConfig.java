@@ -1,5 +1,6 @@
 package rw.afriteck.pms.web.config;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -18,6 +19,7 @@ import rw.afriteck.pms.web.auth.WebAuthenticationProvider;
  * Browser chain: session + form login + CSRF. It is the catch-all (order 2); the REST API keeps its own
  * stateless JWT chain, which must be restricted to /api/** (see the patch to pms-auth's SecurityConfig).
  */
+@Slf4j
 @Configuration
 public class WebSecurityConfig {
 
@@ -45,6 +47,10 @@ public class WebSecurityConfig {
                         .accessDeniedHandler((req, res, ex) -> {
                             Authentication a = org.springframework.security.core.context.SecurityContextHolder
                                     .getContext().getAuthentication();
+                            // CSRF and authorization failures happen in the filter chain, before any controller,
+                            // so nothing else logs them: say what was refused and why.
+                            log.warn("Access denied: {} {} by {} ({}: {})", req.getMethod(), req.getRequestURI(),
+                                    a == null ? "anonymous" : a.getName(), ex.getClass().getSimpleName(), ex.getMessage());
                             if (a != null && a.getAuthorities().stream()
                                     .anyMatch(g -> PASSWORD_CHANGE_ONLY.equals(g.getAuthority()))) {
                                 res.sendRedirect(req.getContextPath() + "/password/change");

@@ -58,15 +58,14 @@
         <th:block th:if="${canManage}">
             <a class="btn btn-sm btn-light" th:href="@{/hotel/branches/{id}/edit(id=${b.id()})}" th:title="#{common.edit}">
                 <i class="zmdi zmdi-edit"></i></a>
-            <button type="button" class="btn btn-sm btn-danger" th:if="${b.status().name() == 'ACTIVE'}"
-                    th:hx-post="@{/hotel/branches/{id}/deactivate(id=${b.id()})}"
-                    th:hx-confirm="#{setup.branch.confirm.deactivate}"
-                    hx-target="closest tr" hx-swap="outerHTML" th:title="#{setup.deactivate}">
-                <i class="zmdi zmdi-block"></i></button>
-            <button type="button" class="btn btn-sm btn-success" th:unless="${b.status().name() == 'ACTIVE'}"
-                    th:hx-post="@{/hotel/branches/{id}/activate(id=${b.id()})}"
-                    hx-target="closest tr" hx-swap="outerHTML" th:title="#{setup.activate}">
-                <i class="zmdi zmdi-check"></i></button>
+            <form class="d-inline" method="post" th:if="${b.status().name() == 'ACTIVE'}" th:action="@{/hotel/branches/{id}/deactivate(id=${b.id()})}" th:hx-post="@{/hotel/branches/{id}/deactivate(id=${b.id()})}" th:hx-confirm="#{setup.branch.confirm.deactivate}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-danger" th:title="#{setup.deactivate}"><i class="zmdi zmdi-block"></i></button>
+            </form>
+            <form class="d-inline" method="post" th:unless="${b.status().name() == 'ACTIVE'}" th:action="@{/hotel/branches/{id}/activate(id=${b.id()})}" th:hx-post="@{/hotel/branches/{id}/activate(id=${b.id()})}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-success" th:title="#{setup.activate}"><i class="zmdi zmdi-check"></i></button>
+            </form>
         </th:block>
     </td>
 </tr>
