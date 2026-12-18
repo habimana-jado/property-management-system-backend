@@ -25,6 +25,7 @@ class WebMvcConfig implements WebMvcConfigurer {
             }
         });
         registry.addInterceptor(navInterceptor)
-                .excludePathPatterns("/assets/**", "/error", "/login");
+                .excludePathPatterns("/assets/**", "/error", "/login",
+                        "/manifest.json", "/service-worker.js", "/offline.html");
     }
 }
