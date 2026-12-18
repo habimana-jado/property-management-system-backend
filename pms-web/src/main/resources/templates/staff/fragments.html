@@ -1,0 +1,15 @@
+<!-- staff/fragments.html -->
+<!-- the role checkboxes, bound to *{roleIds}; a role holding permissions the user lacks is disabled (the service refuses it too) -->
+<div class="form-group" th:fragment="rolePicker">
+    <label th:text="#{staff.roles}">Roles</label><span class="text-warning"> *</span>
+    <div class="icheck-material-white" th:each="o : ${roleOptions}">
+        <input type="checkbox" th:field="*{roleIds}" th:value="${o.id()}" th:disabled="${!o.grantable()}"/>
+        <label th:for="${#ids.prev('roleIds')}"
+               th:title="${!o.grantable()} ? #{staff.role.notGrantable} : null">
+            <span th:text="${o.name()}">CASHIER</span>
+            <small class="pms-muted" th:text="|(${o.permissionCount()}) ${o.description() ?: ''}|">(8) Takes orders</small>
+            <i class="zmdi zmdi-lock" th:unless="${o.grantable()}"></i>
+        </label>
+    </div>
+    <div class="invalid-feedback d-block" th:errors="*{roleIds}">error</div>
+</div>

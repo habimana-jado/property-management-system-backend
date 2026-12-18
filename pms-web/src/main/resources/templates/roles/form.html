@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'roles')}">
+<head><title th:text="${editing} ? #{roles.edit} : #{roles.new}">Role</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-10">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="${editing} ? ${role.name()} : #{roles.new}">Role</div>
+                    <hr>
+                    <div class="alert alert-info" th:if="${editing and role.systemDefined()}" th:text="#{roles.system.note}">System role.</div>
+                    <div class="alert alert-info" th:if="${editing and !role.systemDefined() and locked}" th:text="#{roles.locked.note}">Read only.</div>
+
+                    <form th:action="${editing} ? @{/admin/roles/{id}(id=${role.id()})} : @{/admin/roles}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                        </div>
+                        <div class="alert alert-danger" th:if="${formError != null}" th:text="${formError}">error</div>
+
+                        <th:block th:unless="${editing}">
+                            <div th:replace="~{fragments/form-fields :: input('name', 'roles.col.name', 'text', true, 'off')}"></div>
+                            <small class="form-text pms-muted mb-3" th:text="#{roles.name.hint}">Capital letters, e.g. SHIFT_LEADER. It cannot be renamed later.</small>
+                            <div th:replace="~{fragments/form-fields :: input('description', 'roles.col.description', 'text', false, 'off')}"></div>
+                        </th:block>
+                        <p class="pms-muted" th:if="${editing}" th:text="${role.description()} ?: ''"></p>
+
+                        <label class="mt-2" th:text="#{roles.col.permissions}">Permissions</label>
+                        <div class="invalid-feedback d-block mb-2" th:errors="*{permissionCodes}">error</div>
+
+                        <div class="card mb-2" th:each="g : ${groups}">
+                            <div class="card-body py-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <strong th:text="#{|roles.group.${g.key()}|}">RESTAURANT</strong>
+                                    <a href="#" class="btn btn-sm btn-light" th:unless="${locked}"
+                                       th:attr="data-group-toggle=${g.key()}" th:text="#{roles.toggleAll}">All / none</a>
+                                </div>
+                                <div class="row" th:attr="data-group=${g.key()}">
+                                    <div class="col-md-6" th:each="p : ${g.options()}">
+                                        <div class="icheck-material-white">
+                                            <input type="checkbox" th:field="*{permissionCodes}" th:value="${p.code()}"
+                                                   th:disabled="${locked or !p.grantable()}"/>
+                                            <label th:for="${#ids.prev('permissionCodes')}">
+                                                <span th:text="${p.code()}">RESTAURANT_BILL_PAY</span>
+                                                <i class="zmdi zmdi-lock" th:if="${!locked and !p.grantable()}" th:title="#{roles.notGrantable}"></i>
+                                                <br><small class="pms-muted" th:text="${p.description()}">Take payment</small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mt-3">
+                            <button type="submit" class="btn btn-light px-5" th:unless="${locked}" th:text="#{common.save}">Save</button>
+                            <a class="btn btn-light px-4 ml-2" th:href="@{/admin/roles}" th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/assets/js/roles.js}"></script>
+</th:block>
+</body>
+</html>

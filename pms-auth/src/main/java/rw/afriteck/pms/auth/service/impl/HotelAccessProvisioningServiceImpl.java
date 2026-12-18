@@ -12,8 +12,6 @@ import rw.afriteck.pms.auth.helpers.TemporaryPasswordIssuer;
 import rw.afriteck.pms.auth.model.Role;
 import rw.afriteck.pms.auth.model.Staff;
 import rw.afriteck.pms.auth.model.User;
-import rw.afriteck.pms.auth.repository.PermissionRepo;
-import rw.afriteck.pms.auth.repository.RoleRepo;
 import rw.afriteck.pms.auth.repository.StaffRepo;
 import rw.afriteck.pms.auth.repository.UserRepo;
 import rw.afriteck.pms.auth.security.DefaultRoles;

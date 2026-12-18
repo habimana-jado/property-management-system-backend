@@ -15,10 +15,13 @@ import rw.afriteck.pms.auth.dtos.StaffResponse;
 import rw.afriteck.pms.auth.dtos.TemporaryPasswordResponse;
 import rw.afriteck.pms.auth.dtos.UpdateStaffProfileRequest;
 import rw.afriteck.pms.auth.helpers.LoginNames;
+import rw.afriteck.pms.auth.helpers.PasswordPolicy;
 import rw.afriteck.pms.auth.helpers.PasswordResetRules;
+import rw.afriteck.pms.auth.helpers.PrivilegeRules;
 import rw.afriteck.pms.auth.helpers.TemporaryPasswordIssuer;
 import rw.afriteck.pms.auth.model.Permission;
 import rw.afriteck.pms.auth.security.StaffPrincipal;
+import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
 import rw.afriteck.pms.common.exception.DuplicateResourceException;
 import rw.afriteck.pms.common.exception.ForbiddenException;
 import rw.afriteck.pms.common.exception.ResourceNotFoundException;
@@ -56,12 +59,15 @@ public class StaffServiceImpl implements StaffService {
     public StaffResponse registerStaff(StaffRegistrationRequest request) {
         UUID hotelId = TenantContext.require();
         requireBranchInHotel(request.hotelBranchId(), hotelId);
+        branchAccess.requireAccessTo(request.hotelBranchId());            // branch staff only register into their own branch
 
         String loginName = LoginNames.compose(hotelDirectory.hotelCodeOf(hotelId), request.username());
+        PasswordPolicy.validate(request.password(), loginName);
         if (userRepository.findByUsername(loginName).isPresent()) {
             throw new DuplicateResourceException("Username already taken: " + request.username());
         }
         Set<Role> roles = resolveRoles(request.roleIds(), hotelId);
+        PrivilegeRules.requireCanGrant(PrivilegeRules.currentAuthorities(), permissionCodes(roles));
 
         Staff staff = new Staff();
         staff.setFirstName(request.firstName());
@@ -94,6 +100,8 @@ public class StaffServiceImpl implements StaffService {
         }
 
         Staff staff = findStaffOrThrow(staffId);
+        branchAccess.requireAccessTo(staff.getHotelBranchId());           // may not edit staff of another branch ...
+        branchAccess.requireAccessTo(request.hotelBranchId());            // ... nor move staff to one (null = hotel-wide only)
 
         staff.setFirstName(request.firstName());
         staff.setLastName(request.lastName());
@@ -138,6 +146,7 @@ public class StaffServiceImpl implements StaffService {
     @Transactional(readOnly = true)
     public StaffResponse getStaff(UUID staffId) {
         Staff staff = findStaffOrThrow(staffId);
+        branchAccess.requireAccessTo(staff.getHotelBranchId());
         User user = userRepository.findByStaffId(staffId).orElseThrow(() -> new ResourceNotFoundException("User", staffId));
         return staffMapper.toResponse(staff, user);
     }
@@ -145,6 +154,7 @@ public class StaffServiceImpl implements StaffService {
     @Override
     @Transactional(readOnly = true)
     public List<StaffResponse> findByHotelBranch(UUID hotelBranchId, Pageable pageable) {
+        branchAccess.requireAccessTo(hotelBranchId);
         Page<Staff> staffList = staffRepository.findByHotelIdAndHotelBranchId(
                 TenantContext.require(), hotelBranchId, pageable);
 
@@ -159,6 +169,96 @@ public class StaffServiceImpl implements StaffService {
         return staffList.stream()
                 .map(staff -> staffMapper.toResponse(staff, usersByStaffId.get(staff.getId())))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<StaffResponse> listStaff(UUID hotelBranchId) {
+        UUID hotelId = TenantContext.require();
+        UUID restricted = branchAccess.restrictedBranchId().orElse(null);
+        UUID branch = restricted != null ? restricted : hotelBranchId;       // a branch-bound caller never leaves their branch
+        List<Staff> staff = branch == null
+                ? staffRepository.findByHotelId(hotelId)
+                : staffRepository.findByHotelIdAndHotelBranchId(hotelId, branch);
+        if (staff.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, User> usersByStaffId = userRepository.findByStaffIdIn(staff.stream().map(Staff::getId).toList()).stream()
+                .collect(Collectors.toMap(u -> u.getStaff().getId(), u -> u));
+        return staff.stream()
+                .sorted(Comparator.comparing(Staff::getLastName, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(Staff::getFirstName, String.CASE_INSENSITIVE_ORDER))
+                .map(s -> staffMapper.toResponse(s, usersByStaffId.get(s.getId())))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public StaffResponse updateRoles(UUID staffId, Set<UUID> roleIds) {
+        UUID hotelId = TenantContext.require();
+        Staff staff = findStaffOrThrow(staffId);
+        branchAccess.requireAccessTo(staff.getHotelBranchId());
+        User target = userRepository.findByStaffId(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found for staff", staffId));
+        StaffPrincipal requester = requireRequester();
+        if (requester.userId().equals(target.getId())) {
+            throw new BusinessRuleViolationException("SELF_ROLE_CHANGE", "You cannot change your own roles");
+        }
+        if (roleIds == null || roleIds.isEmpty()) {
+            throw new BusinessRuleViolationException("ROLES_REQUIRED", "At least one role is required");
+        }
+        Set<Role> newRoles = resolveRoles(roleIds, hotelId);
+        Set<String> mine = PrivilegeRules.currentAuthorities();
+        PrivilegeRules.requireCanGrant(mine, permissionCodes(target.getRoles()));   // nobody above you can be changed by you
+        PrivilegeRules.requireCanGrant(mine, permissionCodes(newRoles));            // and nothing you lack can be handed out
+        boolean losesAdmin = target.isEnabled()
+                && target.getRoles().stream().anyMatch(Role::isSystemDefined)
+                && newRoles.stream().noneMatch(Role::isSystemDefined);
+        if (losesAdmin) {
+            requireAnotherAdmin(hotelId);
+        }
+        target.setRoles(newRoles);
+        return staffMapper.toResponse(staff, target);
+    }
+
+    @Override
+    @Transactional
+    public StaffResponse setAccountEnabled(UUID staffId, boolean enabled) {
+        UUID hotelId = TenantContext.require();
+        Staff staff = findStaffOrThrow(staffId);
+        branchAccess.requireAccessTo(staff.getHotelBranchId());
+        User target = userRepository.findByStaffId(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found for staff", staffId));
+        StaffPrincipal requester = requireRequester();
+        if (requester.userId().equals(target.getId())) {
+            throw new BusinessRuleViolationException("SELF_ACCOUNT_CHANGE", "You cannot disable or enable your own account");
+        }
+        PrivilegeRules.requireCanGrant(PrivilegeRules.currentAuthorities(), permissionCodes(target.getRoles()));
+        if (!enabled && target.isEnabled() && target.getRoles().stream().anyMatch(Role::isSystemDefined)) {
+            requireAnotherAdmin(hotelId);
+        }
+        target.setEnabled(enabled);
+        return staffMapper.toResponse(staff, target);
+    }
+
+    private StaffPrincipal requireRequester() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof StaffPrincipal requester)) {
+            throw new ForbiddenException("STAFF_ONLY", "Only hotel staff can do this");
+        }
+        return requester;
+    }
+
+    /** The target is enabled and an administrator: it must not be the only one left. */
+    private void requireAnotherAdmin(UUID hotelId) {
+        if (userRepository.countEnabledWithSystemRole(hotelId) <= 1) {
+            throw new BusinessRuleViolationException("LAST_ADMIN",
+                    "The hotel needs at least one enabled administrator");
+        }
+    }
+
+    private static Set<String> permissionCodes(Set<Role> roles) {
+        return roles.stream().flatMap(r -> r.getPermissions().stream()).map(Permission::getCode).collect(Collectors.toSet());
     }
 
     private void requireBranchInHotel(UUID branchId, UUID hotelId) {

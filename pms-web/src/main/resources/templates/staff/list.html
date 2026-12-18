@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'staff')}">
+<head><title th:text="#{staff.title}">Staff</title></head>
+<body>
+<th:block th:fragment="content">
+    <!-- a temporary password, shown once after creating a member or resetting a password -->
+    <div class="row mt-3" th:if="${credentials != null}">
+        <div class="col-12">
+            <div class="alert alert-warning alert-dismissible" role="alert">
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">&times;</button>
+                <div class="alert-message">
+                    <strong th:text="#{staff.credentials.title}">Temporary password</strong><br>
+                    <span th:text="#{staff.credentials.login}">Login</span>: <code th:text="${credentials.username()}">LKS-jane</code>
+                    &nbsp; <span th:text="#{staff.credentials.password}">Password</span>: <code th:text="${credentials.temporaryPassword()}">xxxx</code><br>
+                    <small th:text="#{staff.credentials.hint}">It is shown only now. The member must change it at the first sign-in.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{staff.title}">Staff</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}" th:href="@{/admin/staff/new}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{staff.new}">New staff member</span></a>
+                    </div>
+                    <hr>
+
+                    <form method="get" th:action="@{/admin/staff}" class="mb-3">
+                        <div class="form-row">
+                            <div class="col-md-4 mb-2">
+                                <input type="search" name="q" class="form-control" th:value="${q}" autocomplete="off"
+                                       th:placeholder="#{staff.search}">
+                            </div>
+                            <div class="col-md-3 mb-2" th:if="${!branchLocked and branches.size() > 1}">
+                                <select name="branchId" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{staff.allBranches}">All branches</option>
+                                    <option th:each="b : ${branches}" th:value="${b.id()}" th:text="${b.name()}"
+                                            th:selected="${branchId != null and branchId == b.id()}">Main</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <select name="status" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{staff.anyStatus}">Any status</option>
+                                    <option value="ACTIVE" th:selected="${status == 'ACTIVE'}" th:text="#{common.active}">Active</option>
+                                    <option value="INACTIVE" th:selected="${status == 'INACTIVE'}" th:text="#{common.inactive}">Inactive</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <button type="submit" class="btn btn-light btn-block"><i class="icon-magnifier"></i> <span th:text="#{staff.searchBtn}">Search</span></button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{staff.col.name}">Name</th>
+                                <th scope="col" th:text="#{staff.col.login}">Login</th>
+                                <th scope="col" th:text="#{staff.col.branch}">Branch</th>
+                                <th scope="col" th:text="#{staff.col.roles}">Roles</th>
+                                <th scope="col" th:text="#{staff.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <th:block th:each="row : ${rows}">
+                                <tr th:replace="~{::row}"></tr>
+                            </th:block>
+                            <tr th:if="${rows.isEmpty()}">
+                                <td colspan="6" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="pms-muted" th:text="#{staff.count(${rows.size()})}">3 staff</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- one row; also returned alone after enable / disable (variable "row", flags "canManage" and "canReset") -->
+<tr th:fragment="row" th:id="|staff-${row.s().id()}|">
+    <td>
+        <span class="font-weight-bold" th:text="|${row.s().firstName()} ${row.s().lastName()}|">Jane Doe</span>
+        <span class="badge badge-info" th:if="${row.self()}" th:text="#{staff.you}">You</span><br>
+        <small class="pms-muted" th:text="${row.s().position()} ?: ''">Cashier</small>
+    </td>
+    <td th:text="${row.s().username()}">LKS-jane</td>
+    <td th:text="${row.branchName()} ?: #{staff.hotelWide}">Main</td>
+    <td>
+        <span class="badge badge-dark mr-1" th:each="r : ${row.s().roleNames()}" th:text="${r}">CASHIER</span>
+    </td>
+    <td>
+        <span class="badge badge-success" th:if="${row.s().accountEnabled()}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${row.s().accountEnabled()}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <a class="btn btn-sm btn-light" th:href="@{/admin/staff/{id}/edit(id=${row.s().id()})}" th:title="#{common.edit}">
+            <i class="zmdi zmdi-edit"></i></a>
+        <th:block th:if="${canManage and !row.self()}">
+            <form class="d-inline" method="post" th:if="${row.s().accountEnabled()}"
+                  th:action="@{/admin/staff/{id}/disable(id=${row.s().id()})}"
+                  th:hx-post="@{/admin/staff/{id}/disable(id=${row.s().id()})}"
+                  th:hx-confirm="#{staff.confirm.disable}" hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-danger" th:title="#{staff.disable}"><i class="zmdi zmdi-block"></i></button>
+            </form>
+            <form class="d-inline" method="post" th:unless="${row.s().accountEnabled()}"
+                  th:action="@{/admin/staff/{id}/enable(id=${row.s().id()})}"
+                  th:hx-post="@{/admin/staff/{id}/enable(id=${row.s().id()})}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-success" th:title="#{staff.enable}"><i class="zmdi zmdi-check"></i></button>
+            </form>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>

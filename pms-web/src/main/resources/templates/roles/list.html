@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'roles')}">
+<head><title th:text="#{roles.title}">Roles</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{roles.title}">Roles</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}" th:href="@{/admin/roles/new}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{roles.new}">New role</span></a>
+                    </div>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{roles.col.name}">Role</th>
+                                <th scope="col" th:text="#{roles.col.description}">Description</th>
+                                <th scope="col" th:text="#{roles.col.permissions}">Permissions</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="r : ${roles}" th:id="|role-${r.id()}|">
+                                <td class="font-weight-bold">
+                                    <span th:text="${r.name()}">CASHIER</span>
+                                    <span class="badge badge-info ml-1" th:if="${r.systemDefined()}" th:text="#{roles.system}">System</span>
+                                </td>
+                                <td th:text="${r.description()} ?: '-'">Takes orders</td>
+                                <td th:text="${r.permissions().size()}">12</td>
+                                <td class="text-right text-nowrap">
+                                    <a class="btn btn-sm btn-light" th:href="@{/admin/roles/{id}/edit(id=${r.id()})}"
+                                       th:title="${canManage and !r.systemDefined()} ? #{common.edit} : #{roles.view}">
+                                        <i class="zmdi" th:classappend="${canManage and !r.systemDefined()} ? 'zmdi-edit' : 'zmdi-eye'"></i></a>
+                                    <form class="d-inline" method="post" th:if="${canManage and !r.systemDefined()}"
+                                          th:action="@{/admin/roles/{id}/delete(id=${r.id()})}"
+                                          th:hx-post="@{/admin/roles/{id}/delete(id=${r.id()})}"
+                                          th:hx-confirm="#{roles.confirm.delete}" hx-target="closest tr" hx-swap="outerHTML">
+                                        <button type="submit" class="btn btn-sm btn-danger" th:title="#{roles.delete}"><i class="zmdi zmdi-delete"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr th:if="${roles.isEmpty()}">
+                                <td colspan="4" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="pms-muted" th:text="#{roles.hint}">A role that is assigned to staff cannot be deleted.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

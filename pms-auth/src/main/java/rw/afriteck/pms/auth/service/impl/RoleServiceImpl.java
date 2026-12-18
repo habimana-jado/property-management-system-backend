@@ -11,6 +11,7 @@ import rw.afriteck.pms.auth.dtos.UpdateRolePermissionsRequest;
 import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
 import rw.afriteck.pms.common.exception.DuplicateResourceException;
 import rw.afriteck.pms.common.exception.ResourceNotFoundException;
+import rw.afriteck.pms.auth.helpers.PrivilegeRules;
 import rw.afriteck.pms.auth.mapper.RoleMapper;
 import rw.afriteck.pms.auth.model.Permission;
 import rw.afriteck.pms.auth.model.Role;
@@ -31,6 +32,7 @@ public class RoleServiceImpl implements RoleService {
     private final RoleRepo roleRepository;
     private final PermissionRepo permissionRepository;
     private final RoleMapper roleMapper;
+    private final rw.afriteck.pms.auth.repository.UserRepo userRepository;
 
     @Override
     @Transactional
@@ -40,10 +42,12 @@ public class RoleServiceImpl implements RoleService {
             throw new DuplicateResourceException("Role already exists: " + request.name());
         }
 
+        Set<Permission> permissions = resolvePermissions(request.permissionCodes());
+        PrivilegeRules.requireCanGrant(PrivilegeRules.currentAuthorities(), request.permissionCodes());
         Role role = new Role();
         role.setName(request.name());
         role.setDescription(request.description());
-        role.setPermissions(resolvePermissions(request.permissionCodes()));
+        role.setPermissions(permissions);
         role.setHotelId(hotelId);
 
         Role saved = roleRepository.save(role);
@@ -54,7 +58,15 @@ public class RoleServiceImpl implements RoleService {
     @Transactional
     public RoleResponse updateRolePermissions(UUID roleId, UpdateRolePermissionsRequest request) {
         Role role = findRoleOrThrow(roleId);
-        role.setPermissions(resolvePermissions(request.permissionCodes()));
+        if (role.isSystemDefined()) {
+            throw new BusinessRuleViolationException("SYSTEM_ROLE_LOCKED",
+                    "The permissions of a system-defined role cannot be changed: " + role.getName());
+        }
+        Set<Permission> permissions = resolvePermissions(request.permissionCodes());
+        Set<String> mine = PrivilegeRules.currentAuthorities();
+        PrivilegeRules.requireCanGrant(mine, request.permissionCodes());
+        PrivilegeRules.requireCanGrant(mine, role.getPermissions().stream().map(Permission::getCode).collect(java.util.stream.Collectors.toSet()));
+        role.setPermissions(permissions);
         // dirty checking persists the change - no explicit save() needed
         return roleMapper.toResponse(role);
     }
@@ -78,6 +90,14 @@ public class RoleServiceImpl implements RoleService {
         if (role.isSystemDefined()) {
             throw new BusinessRuleViolationException("UNAUTHORIZED_DELETE","Cannot delete a system-defined role: " + role.getName());
         }
+        if (userRepository.existsByRoles_Id(roleId)) {
+
+            throw new BusinessRuleViolationException("ROLE_IN_USE",
+
+                    "Role " + role.getName() + " is assigned to staff; move them to another role first");
+
+        }
+
         roleRepository.delete(role);
     }
 

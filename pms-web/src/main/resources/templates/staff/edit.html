@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'staff')}">
+<head><title th:text="#{staff.edit}">Edit staff member</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="mb-0" th:text="|${member.firstName()} ${member.lastName()}|">Jane Doe</h5>
+                    <small class="pms-muted"><code th:text="${member.username()}">LKS-jane</code></small>
+                    <span class="badge badge-success ml-2" th:if="${member.accountEnabled()}" th:text="#{common.active}">Active</span>
+                    <span class="badge badge-danger ml-2" th:unless="${member.accountEnabled()}" th:text="#{common.inactive}">Inactive</span>
+                </div>
+                <a class="btn btn-light px-4" th:href="@{/admin/staff}" th:text="#{staff.back}">Back to staff</a>
+            </div>
+
+            <div class="alert alert-info" th:if="${self}" th:text="#{staff.self.note}">This is your own account.</div>
+            <div class="alert alert-info" th:if="${!self and !canTouch}" th:text="#{staff.higher.note}">Holds permissions you do not have.</div>
+
+            <!-- profile -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{staff.profile}">Profile</div>
+                    <hr>
+                    <form th:action="@{/admin/staff/{id}/profile(id=${member.id()})}" th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                        </div>
+                        <fieldset th:disabled="${!canManage or !canTouch}">
+                            <div class="form-row">
+                                <div class="col-md-6"><div th:replace="~{fragments/form-fields :: input('firstName', 'staff.firstName', 'text', true, 'off')}"></div></div>
+                                <div class="col-md-6"><div th:replace="~{fragments/form-fields :: input('lastName', 'staff.lastName', 'text', true, 'off')}"></div></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="col-md-6"><div th:replace="~{fragments/form-fields :: input('contactNumber', 'staff.phone', 'text', false, 'off')}"></div></div>
+                                <div class="col-md-6"><div th:replace="~{fragments/form-fields :: input('email', 'staff.email', 'email', false, 'off')}"></div></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="col-md-6"><div th:replace="~{fragments/form-fields :: input('position', 'staff.position', 'text', false, 'off')}"></div></div>
+                                <div class="col-md-6"><div th:replace="~{fragments/form-fields :: input('hireDate', 'staff.hireDate', 'date', true, 'off')}"></div></div>
+                            </div>
+                            <div class="form-group">
+                                <label for="hotelBranchId" th:text="#{staff.branch}">Branch</label>
+                                <select class="form-control" th:field="*{hotelBranchId}" th:errorclass="is-invalid">
+                                    <option value="" th:unless="${branchLocked}" th:text="#{staff.hotelWide}">Hotel-wide</option>
+                                    <option th:each="b : ${branches}" th:value="${b.id()}" th:text="${b.name()}">Main</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{hotelBranchId}">error</div>
+                            </div>
+                        </fieldset>
+                        <button type="submit" class="btn btn-light px-5" th:if="${canManage and canTouch}" th:text="#{common.save}">Save</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- roles -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{staff.roles}">Roles</div>
+                    <hr>
+                    <form th:if="${canManage and canTouch}" th:action="@{/admin/staff/{id}/roles(id=${member.id()})}"
+                          th:object="${rolesForm}" method="post">
+                        <div th:replace="~{staff/fragments :: rolePicker}"></div>
+                        <button type="submit" class="btn btn-light px-5" th:text="#{staff.roles.save}">Save roles</button>
+                    </form>
+                    <div th:unless="${canManage and canTouch}">
+                        <span class="badge badge-dark mr-1" th:each="r : ${member.roleNames()}" th:text="${r}">CASHIER</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- account -->
+            <div class="card" th:if="${(canManage or canReset) and canTouch}">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{staff.account}">Account</div>
+                    <hr>
+                    <div class="d-flex flex-wrap">
+                        <form class="mr-3 mb-2" method="post" th:if="${canManage and member.accountEnabled()}"
+                              th:action="@{/admin/staff/{id}/disable(id=${member.id()})}" th:data-confirm="#{staff.confirm.disable}">
+                            <button type="submit" class="btn btn-danger" th:text="#{staff.disable}">Disable account</button>
+                        </form>
+                        <form class="mr-3 mb-2" method="post" th:if="${canManage and !member.accountEnabled()}"
+                              th:action="@{/admin/staff/{id}/enable(id=${member.id()})}">
+                            <button type="submit" class="btn btn-success" th:text="#{staff.enable}">Enable account</button>
+                        </form>
+                        <form class="mb-2" method="post" th:if="${canReset}"
+                              th:action="@{/admin/staff/{id}/reset-password(id=${member.id()})}" th:data-confirm="#{staff.confirm.reset}">
+                            <button type="submit" class="btn btn-light" th:text="#{staff.reset}">Reset password</button>
+                        </form>
+                    </div>
+                    <small class="pms-muted" th:text="#{staff.account.hint}">A disabled account cannot sign in.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/assets/js/confirm.js}"></script>
+</th:block>
+</body>
+</html>
