@@ -75,7 +75,7 @@ class SessionController {
         POSTerminalResponse terminal = terminals.findById(session.terminalId());
         boolean canSeeSales = uiUser.has(PosPermissions.Code.SALE_VIEW);
 
-        model.addAttribute("session", session);
+        model.addAttribute("shift", session);
         model.addAttribute("terminal", terminal);
         model.addAttribute("cashierName", staffNames.forBranch(session.hotelBranchId()).getOrDefault(session.cashierId(), "-"));
         model.addAttribute("canSeeSales", canSeeSales);

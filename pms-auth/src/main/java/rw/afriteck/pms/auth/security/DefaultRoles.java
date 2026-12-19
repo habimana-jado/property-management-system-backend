@@ -56,7 +56,7 @@ public final class DefaultRoles {
                             "RESTAURANT_BILL_REQUEST")),
             new DefaultRole("POS_CASHIER", "Rings up sales at a POS terminal", false,
                     Set.of("POS_CATALOG_VIEW", "POS_SESSION_VIEW", "POS_SESSION_MANAGE", "POS_SALE_VIEW",
-                            "POS_SALE_CREATE", "CREDIT_CUSTOMER_VIEW")),
+                            "POS_SALE_CREATE", "POS_SALE_CANCEL", "CREDIT_CUSTOMER_VIEW")),
             new DefaultRole("STOREKEEPER", "Receives, moves and counts stock", false,
                     Set.of("STOCK_CATALOG_VIEW", "STOCK_VIEW", "STOCK_HISTORY_VIEW", "STOCK_RECEIPT_POST",
                             "STOCK_TRANSFER_POST", "STOCK_DAMAGE_REPORT_POST", "STOCK_CONSUMPTION_POST",

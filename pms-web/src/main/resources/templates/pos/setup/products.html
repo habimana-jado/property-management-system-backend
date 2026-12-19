@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'posProducts')}">
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'posProducts')}">
 <head><title th:text="#{pos.product.title}">POS products</title></head>
 <body>
 <th:block th:fragment="content">
@@ -73,11 +73,12 @@
         </div>
     </div>
 </th:block>
+<th:block th:fragment="scripts"><th:block th:replace="~{pos/fragments :: assets}"/></th:block>
 
 <!-- one row; also returned alone after activate / deactivate (variable "p", flag "canManage") -->
 <tr th:fragment="row" th:id="|posprod-${p.id()}|">
     <td class="pos-thumb">
-        <img th:if="${p.imageUrl() != null}" th:src="@{/pos/products/{id}/image(id=${p.id()})}" alt="" loading="lazy">
+        <img th:if="${p.imageUrl() != null}" th:src="@{/pos/products/{id}/image(id=${p.id()})}" alt="" loading="lazy" width="40" height="40" style="width:40px;height:40px;object-fit:cover;border-radius:6px">
         <i th:unless="${p.imageUrl() != null}" class="zmdi zmdi-image-o pms-muted"></i></td>
     <td class="font-weight-bold" th:text="${p.name()}">Soda</td>
     <td th:text="${p.sku()}">SKU-1</td>

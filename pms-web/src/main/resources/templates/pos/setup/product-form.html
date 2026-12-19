@@ -53,7 +53,7 @@
                         <div class="form-group">
                             <label for="image" th:text="#{pos.product.image}">Picture</label>
                             <div class="mb-2" th:if="${editing != null and editing.imageUrl() != null}">
-                                <img class="pos-form-img" th:src="@{/pos/products/{id}/image(id=${editing.id()})}" alt=""></div>
+                                <img class="pos-form-img" style="max-width:160px;max-height:160px;border-radius:8px" th:src="@{/pos/products/{id}/image(id=${editing.id()})}" alt=""></div>
                             <input type="file" class="form-control-file" id="image" name="image" accept="image/jpeg,image/png,image/webp">
                             <small class="form-text pms-muted" th:text="#{pos.product.image.hint}">JPEG, PNG or WebP, up to 2 MB.</small>
                         </div>
@@ -98,6 +98,7 @@
 </th:block>
 
 <th:block th:fragment="scripts">
+    <th:block th:replace="~{pos/fragments :: assets}"/>
     <script>
         (function () {
             var form = document.getElementById('pos-product-form');
