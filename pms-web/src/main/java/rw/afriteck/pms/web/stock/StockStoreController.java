@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Stores and the negative-stock setting of the signed-in account's branch. The stock services take the branch from
- * the token, so a hotel-wide account (no branch) cannot use these pages; the list explains that instead of failing.
+ * Stores and the negative-stock setting of one branch. A branch-bound account works on its own branch; a hotel-wide
+ * account picks a branch (see StockScopeInterceptor, which also hands the choice to the stock services).
  */
 @Controller
 @RequestMapping("/stock/stores")
@@ -35,8 +35,9 @@ class StockStoreController {
 
     @GetMapping
     @PreAuthorize(StockPermissions.Has.VIEW)
-    String list(Model model) {
-        boolean branchBound = uiUser.branchId() != null;
+    String list(@RequestAttribute(StockScopeInterceptor.ATTR) StockScope scope, Model model) {
+        boolean branchBound = scope.hasBranch();
+        model.addAttribute("stockScope", scope);
         model.addAttribute("branchBound", branchBound);
         model.addAttribute("stores", branchBound ? structure.stores(true) : List.of());
         model.addAttribute("settings", branchBound ? structure.branchSettings() : null);

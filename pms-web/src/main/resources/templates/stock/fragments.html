@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Branch picker for branch-scoped stock pages; hidden for branch-bound accounts. Needs the "stockScope" variable. -->
+<div th:fragment="branchPicker(path)" th:unless="${stockScope.branchLocked()}" class="card">
+    <div class="card-body py-3">
+        <form method="get" th:action="@{${path}}" class="form-inline">
+            <label for="stockBranchId" class="mr-3 mb-0" th:text="#{stock.branch.label}">Branch</label>
+            <select id="stockBranchId" name="branchId" class="form-control" onchange="this.form.submit()">
+                <option value="" th:unless="${stockScope.hasBranch()}" th:text="#{stock.branch.choose}">Choose a branch</option>
+                <option th:each="b : ${stockScope.branches()}" th:value="${b.id()}" th:text="${b.name()}"
+                        th:selected="${stockScope.hasBranch() and stockScope.branch().id() == b.id()}">Main branch</option>
+            </select>
+        </form>
+    </div>
+</div>
+</body>
+</html>
