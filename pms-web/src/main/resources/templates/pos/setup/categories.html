@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'posCategories')}">
+<head><title th:text="#{pos.category.title}">Product categories</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3"><div class="col-12"><div th:replace="~{pos/fragments :: branch('/admin/setup/pos/categories')}"></div></div></div>
+    <div class="row">
+        <div class="col-12">
+            <div th:replace="~{pos/fragments :: pickBranch}"></div>
+            <div class="card" th:if="${scope.branch() != null}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{pos.category.title}">Product categories</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}" th:href="@{/admin/setup/pos/categories/new(branchId=${scope.branchId()})}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{pos.category.new}">New category</span></a>
+                    </div>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr><th th:text="#{setup.col.name}">Name</th><th th:text="#{setup.col.status}">Status</th><th></th></tr></thead>
+                            <tbody>
+                            <th:block th:each="c : ${categories}"><tr th:replace="~{::row}"></tr></th:block>
+                            <tr th:if="${categories.isEmpty()}"><td colspan="3" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- one row; also returned alone after activate / deactivate (variable "c", flag "canManage") -->
+<tr th:fragment="row" th:id="|poscat-${c.id()}|">
+    <td class="font-weight-bold" th:text="${c.categoryName()}">Drinks</td>
+    <td>
+        <span class="badge badge-success" th:if="${c.status().name() == 'ACTIVE'}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${c.status().name() == 'ACTIVE'}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <th:block th:if="${canManage}">
+            <a class="btn btn-sm btn-light" th:href="@{/admin/setup/pos/categories/{id}/edit(id=${c.id()})}" th:title="#{common.edit}"><i class="zmdi zmdi-edit"></i></a>
+            <form class="d-inline" method="post" th:if="${c.status().name() == 'ACTIVE'}" th:action="@{/admin/setup/pos/categories/{id}/deactivate(id=${c.id()})}" th:hx-post="@{/admin/setup/pos/categories/{id}/deactivate(id=${c.id()})}"
+                  th:hx-confirm="#{pos.category.confirm.deactivate}" hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-danger" th:title="#{setup.deactivate}"><i class="zmdi zmdi-block"></i></button></form>
+            <form class="d-inline" method="post" th:unless="${c.status().name() == 'ACTIVE'}" th:action="@{/admin/setup/pos/categories/{id}/activate(id=${c.id()})}" th:hx-post="@{/admin/setup/pos/categories/{id}/activate(id=${c.id()})}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-success" th:title="#{setup.activate}"><i class="zmdi zmdi-check"></i></button></form>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>

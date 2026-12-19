@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'stockNew')}">
+<head><title th:text="#{${'stock.kind.' + kind.name()}}">Receive stock</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div th:replace="~{stock/fragments :: branchPicker(${'/stock/new/' + kind.name()})}"></div>
+            <th:block th:replace="~{stock/fragments :: branchNotice}"></th:block>
+            <div class="card" th:if="${branchBound}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{${'stock.kind.' + kind.name()}}">Receive stock</div>
+                        <a class="btn btn-light px-4" th:href="@{/stock/new}" th:text="#{stock.back}">Back</a>
+                    </div>
+                    <p class="pms-muted mt-2" th:text="#{${'stock.kind.' + kind.name() + '.hint'}}">hint</p>
+                    <hr>
+                    <form th:action="@{/stock/new/{k}(k=${kind.name()})}" th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group col-md-4">
+                                <label for="storeId"><span th:text="${kind.isTransfer()} ? #{stock.doc.fromStore} : #{stock.col.store}">Store</span><span class="text-warning"> *</span></label>
+                                <select class="form-control" th:field="*{storeId}" th:errorclass="is-invalid">
+                                    <option value="" th:text="#{stock.doc.chooseStore}">Choose a store</option>
+                                    <option th:each="s : ${fromStores}" th:value="${s.id()}" th:text="${s.name()}">Main</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{storeId}">error</div>
+                                <small class="text-warning" th:if="${fromStores.isEmpty()}" th:text="#{stock.doc.noStores}">No suitable store.</small>
+                            </div>
+                            <div class="form-group col-md-4" th:if="${kind.isTransfer()}">
+                                <label for="toStoreId"><span th:text="#{stock.doc.toStore}">To store</span><span class="text-warning"> *</span></label>
+                                <select class="form-control" th:field="*{toStoreId}" th:errorclass="is-invalid">
+                                    <option value="" th:text="#{stock.doc.chooseStore}">Choose a store</option>
+                                    <option th:each="s : ${toStores}" th:value="${s.id()}" th:text="${s.name()}">Kitchen</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{toStoreId}">error</div>
+                                <small class="text-warning" th:if="${toStores.isEmpty()}" th:text="#{stock.doc.noStores}">No suitable store.</small>
+                            </div>
+                            <div class="form-group col-md-4" th:if="${kind.isSupplier()}">
+                                <label for="supplierName" th:text="#{stock.doc.supplier}">Supplier</label>
+                                <input type="text" class="form-control" th:field="*{supplierName}" th:errorclass="is-invalid" autocomplete="off">
+                                <div class="invalid-feedback" th:errors="*{supplierName}">error</div>
+                            </div>
+                            <div class="form-group col-md-4" th:unless="${kind.isTransfer()}">
+                                <label for="externalReference" th:text="#{stock.doc.reference}">Reference</label>
+                                <input type="text" class="form-control" th:field="*{externalReference}" th:errorclass="is-invalid" autocomplete="off">
+                                <small class="form-text pms-muted" th:text="#{stock.doc.reference.hint}">Delivery note or invoice number.</small>
+                                <div class="invalid-feedback" th:errors="*{externalReference}">error</div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="note"><span th:text="${kind.isNoteRequired()} ? #{stock.doc.reason} : #{stock.doc.note}">Note</span><span class="text-warning" th:if="${kind.isNoteRequired()}"> *</span></label>
+                            <textarea class="form-control" rows="2" th:field="*{note}" th:errorclass="is-invalid"></textarea>
+                            <div class="invalid-feedback" th:errors="*{note}">error</div>
+                        </div>
+
+                        <!-- line entry: these inputs have no name on purpose; stock-lines.js copies them into the staged list below -->
+                        <div id="stockLines" th:attr="data-signed=${kind.isSigned()},data-msg-item=#{stock.lines.pickItem},data-msg-qty=#{stock.lines.pickQty},data-msg-qty-signed=#{stock.lines.pickQtySigned}">
+                            <label th:text="#{stock.lines.title}">Lines</label>
+                            <div class="form-row">
+                                <div class="col-md-3 mb-2">
+                                    <input type="search" id="lineSearch" class="form-control" autocomplete="off" th:placeholder="#{stock.lines.search}">
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <select id="lineItem" class="form-control">
+                                        <option value="" th:text="#{stock.lines.chooseItem}">Choose an item</option>
+                                        <option th:each="i : ${items}" th:value="${i.id()}" th:text="${i.label()}" th:attr="data-units=${i.units()}">COLA - Cola</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 mb-2">
+                                    <input type="number" step="any" id="lineQty" class="form-control" th:min="${kind.isSigned()} ? null : '0'" th:placeholder="#{stock.lines.qty}">
+                                </div>
+                                <div class="col-md-2 mb-2">
+                                    <select id="lineUnit" class="form-control"></select>
+                                </div>
+                                <div class="col-md-1 mb-2">
+                                    <button type="button" id="lineAdd" class="btn btn-light btn-block" th:title="#{stock.lines.add}"><i class="zmdi zmdi-plus"></i></button>
+                                </div>
+                            </div>
+                            <small class="form-text pms-muted mb-2" th:if="${kind.isSigned()}" th:text="#{stock.lines.signedHint}">Use a negative quantity to remove stock.</small>
+                            <small class="text-warning" th:if="${items.isEmpty()}" th:text="#{stock.lines.noItems}">No active items yet.</small>
+
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover">
+                                    <thead>
+                                    <tr>
+                                        <th scope="col" th:text="#{stock.item.title}">Item</th>
+                                        <th scope="col" class="text-right" th:text="#{stock.lines.qty}">Quantity</th>
+                                        <th scope="col"></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="lineRows">
+                                    <tr th:each="r : ${rows}">
+                                        <td th:text="${r.itemLabel()}">COLA - Cola</td>
+                                        <td class="text-right" th:text="|${r.quantity().stripTrailingZeros().toPlainString()} ${r.unitCode()}|">2 CRATE</td>
+                                        <td class="text-right">
+                                            <button type="button" class="btn btn-sm btn-danger" data-remove th:title="#{stock.packaging.remove}"><i class="zmdi zmdi-delete"></i></button>
+                                            <input type="hidden" data-f="itemId" th:value="${r.itemId()}">
+                                            <input type="hidden" data-f="quantity" th:value="${r.quantity().toPlainString()}">
+                                            <input type="hidden" data-f="unitId" th:value="${r.unitId()}">
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="pms-muted" id="lineEmpty" th:text="#{stock.lines.none}">No lines yet.</p>
+                        </div>
+
+                        <div class="form-group mt-3">
+                            <button type="submit" class="btn pms-btn-solid px-5" th:text="#{stock.doc.post}">Post</button>
+                            <a class="btn btn-light px-4 ml-2" th:href="@{/stock/new}" th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="scripts">
+    <script th:src="@{/assets/js/stock-lines.js}"></script>
+</th:block>
+</body>
+</html>

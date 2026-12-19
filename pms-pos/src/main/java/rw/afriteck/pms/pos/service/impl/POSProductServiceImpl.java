@@ -1,6 +1,9 @@
 package rw.afriteck.pms.pos.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.domain.Page;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.PageRequest;
@@ -25,7 +28,10 @@ import rw.afriteck.pms.stock.api.StockCatalogApi;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -52,9 +58,9 @@ public class POSProductServiceImpl implements POSProductService {
         if (productRepo.existsByHotelBranchIdAndSku(request.hotelBranchId(), request.sku())) {
             throw new DuplicateResourceException("POSProduct with SKU " + request.sku() + " already exists");
         }
-        if (request.barcode() != null
-                && productRepo.existsByHotelBranchIdAndBarcode(request.hotelBranchId(), request.barcode())) {
-            throw new DuplicateResourceException("POSProduct with barcode" + request.barcode() + " already exists");
+        String barcode = normalizeBarcode(request.barcode());
+        if (barcode != null && productRepo.existsByHotelBranchIdAndBarcode(request.hotelBranchId(), barcode)) {
+            throw new DuplicateResourceException("POSProduct with barcode " + barcode + " already exists");
         }
 
         POSProductCategory category = categoryRepo.findById(request.categoryId())
@@ -67,6 +73,7 @@ public class POSProductServiceImpl implements POSProductService {
         POSProduct entity = mapper.toEntity(request);
         entity.setCategory(category);
         entity.setStatus(ERecordStatus.ACTIVE);
+        entity.setBarcode(barcode);                 // the mapper skips this field
         productRepo.save(entity);
         return mapper.toResponse(entity);
     }
@@ -84,6 +91,8 @@ public class POSProductServiceImpl implements POSProductService {
     @Transactional
     public POSProductResponse update(UUID id, UpdatePOSProductRequest request) {
         POSProduct entity = getOrThrow(id);
+
+        stockCatalogApi.validateSaleMapping(request.trackInventory(), request.stockItemId(), null, false);
 
         POSProductCategory category = categoryRepo.findById(request.categoryId())
                 .orElseThrow(() -> new ResourceNotFoundException("POSProductCategory", request.categoryId()));
@@ -127,6 +136,65 @@ public class POSProductServiceImpl implements POSProductService {
         return products.stream()
                 .map(mapper::toSummary)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<POSProductResponse> page(UUID hotelBranchId, UUID categoryId, String text, ERecordStatus status,
+                                         Pageable pageable) {
+        branchAccess.require(hotelBranchId);
+        String needle = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
+
+        Specification<POSProduct> spec = (root, query, cb) -> {
+            List<Predicate> where = new ArrayList<>();
+            where.add(cb.equal(root.get("hotelBranchId"), hotelBranchId));
+            if (categoryId != null) {
+                where.add(cb.equal(root.get("category").get("id"), categoryId));
+            }
+            if (status != null) {
+                where.add(cb.equal(root.get("status"), status));
+            }
+            if (!needle.isEmpty()) {
+                String like = "%" + needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+                where.add(cb.or(
+                        cb.like(cb.lower(root.<String>get("name")), like, '\\'),
+                        cb.like(cb.lower(root.<String>get("sku")), like, '\\'),
+                        cb.like(cb.lower(root.<String>get("barcode")), like, '\\')));
+            }
+            return cb.and(where.toArray(Predicate[]::new));
+        };
+        return productRepo.findAll(spec, pageable).map(mapper::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<POSProductResponse> findActiveByCode(UUID hotelBranchId, String code) {
+        branchAccess.require(hotelBranchId);
+        if (code == null || code.isBlank()) {
+            return Optional.empty();
+        }
+        String c = code.trim();
+        return productRepo.findByHotelBranchIdAndBarcode(hotelBranchId, c)
+                .or(() -> productRepo.findByHotelBranchIdAndSku(hotelBranchId, c))
+                .filter(p -> p.getStatus() == ERecordStatus.ACTIVE)
+                .map(mapper::toResponse);
+    }
+
+    @Override
+    @Transactional
+    public POSProductResponse updateBarcode(UUID id, String barcode) {
+        POSProduct entity = getOrThrow(id);
+        String normalized = normalizeBarcode(barcode);
+        if (normalized != null && !normalized.equals(entity.getBarcode())
+                && productRepo.existsByHotelBranchIdAndBarcode(entity.getHotelBranchId(), normalized)) {
+            throw new DuplicateResourceException("POSProduct with barcode " + normalized + " already exists");
+        }
+        entity.setBarcode(normalized);
+        return mapper.toResponse(entity);
+    }
+
+    private static String normalizeBarcode(String barcode) {
+        return barcode == null || barcode.isBlank() ? null : barcode.trim();
     }
 
     @Override

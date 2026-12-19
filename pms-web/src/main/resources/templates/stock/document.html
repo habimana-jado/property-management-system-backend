@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockDocuments')}">
+<head><title th:text="#{stock.doc.title}">Document</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0">
+                            <span th:text="#{${'stock.docType.' + doc.documentType()}}">Receipt</span>
+                            <span th:text="${doc.documentNo()}">RCP-000001</span>
+                        </div>
+                        <a class="btn btn-light px-4" th:href="@{/stock/documents}" th:text="#{stock.back}">Back</a>
+                    </div>
+                    <hr>
+                    <dl class="row">
+                        <dt class="col-sm-3" th:text="#{stock.col.date}">Date</dt>
+                        <dd class="col-sm-9" th:text="${@stockFmt.dateTime(doc.postedAt())}">-</dd>
+                        <dt class="col-sm-3" th:text="#{stock.col.store}">Store</dt>
+                        <dd class="col-sm-9">
+                            <span th:text="${doc.storeName()}">Main</span>
+                            <span th:if="${doc.counterpartStoreName() != null}" th:text="'→ ' + ${doc.counterpartStoreName()}"></span>
+                        </dd>
+                        <th:block th:if="${doc.purpose() != null}">
+                            <dt class="col-sm-3" th:text="#{stock.col.purpose}">Purpose</dt>
+                            <dd class="col-sm-9" th:text="#{${'stock.purpose.' + doc.purpose()}}">Distribution</dd>
+                        </th:block>
+                        <th:block th:if="${doc.supplierName() != null}">
+                            <dt class="col-sm-3" th:text="#{stock.doc.supplier}">Supplier</dt>
+                            <dd class="col-sm-9" th:text="${doc.supplierName()}">-</dd>
+                        </th:block>
+                        <th:block th:if="${doc.externalReference() != null}">
+                            <dt class="col-sm-3" th:text="#{stock.doc.reference}">Reference</dt>
+                            <dd class="col-sm-9" th:text="${doc.externalReference()}">-</dd>
+                        </th:block>
+                        <th:block th:if="${doc.note() != null}">
+                            <dt class="col-sm-3" th:text="#{stock.doc.note}">Note</dt>
+                            <dd class="col-sm-9" th:text="${doc.note()}">-</dd>
+                        </th:block>
+                        <dt class="col-sm-3" th:text="#{setup.col.status}">Status</dt>
+                        <dd class="col-sm-9" th:text="#{${'stock.docStatus.' + doc.status()}}">Posted</dd>
+                    </dl>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{stock.col.code}">Code</th>
+                                <th scope="col" th:text="#{stock.item.title}">Item</th>
+                                <th scope="col" class="text-right" th:text="#{stock.col.entered}">Entered</th>
+                                <th scope="col" class="text-right" th:text="#{stock.col.baseQty}">In base unit</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="l : ${doc.lines()}">
+                                <td th:text="${l.itemCode()}">COLA</td>
+                                <td class="font-weight-bold" th:text="${l.itemName()}">Cola</td>
+                                <td class="text-right" th:text="|${l.enteredQuantity().stripTrailingZeros().toPlainString()} ${l.enteredUnitCode()}|">2 CRATE</td>
+                                <td class="text-right" th:text="|${l.quantity().stripTrailingZeros().toPlainString()} ${l.baseUnitCode()}|">48 PCS</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

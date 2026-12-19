@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'posSessions')}">
+<head><title th:text="#{pos.sessions.title}">Shifts</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3"><div class="col-12"><div th:replace="~{pos/fragments :: branch('/pos/sessions')}"></div></div></div>
+    <div class="row">
+        <div class="col-12">
+            <div th:replace="~{pos/fragments :: pickBranch}"></div>
+            <div class="card" th:if="${scope.branch() != null}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{pos.sessions.title}">Shifts</div>
+                        <form method="get" th:action="@{/pos/sessions}" class="form-inline">
+                            <input type="hidden" name="branchId" th:value="${scope.branchId()}"/>
+                            <select name="status" class="form-control" onchange="this.form.submit()">
+                                <option value="" th:text="#{pos.sales.anyStatus}">Any status</option>
+                                <option th:each="st : ${statuses}" th:value="${st}" th:text="#{|pos.session.status.${st}|}" th:selected="${status == st}">Open</option>
+                            </select>
+                        </form>
+                    </div>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr>
+                                <th th:text="#{pos.session.terminal}">Terminal</th>
+                                <th th:text="#{pos.sales.cashier}">Cashier</th>
+                                <th th:text="#{pos.session.opened}">Opened</th>
+                                <th th:text="#{pos.session.closedAt}">Closed</th>
+                                <th class="text-right" th:text="#{pos.session.expected}">Expected cash</th>
+                                <th class="text-right" th:text="#{pos.session.counted}">Counted</th>
+                                <th class="text-right" th:text="#{pos.session.variance}">Variance</th>
+                                <th th:text="#{setup.col.status}">Status</th>
+                                <th></th>
+                            </tr></thead>
+                            <tbody>
+                            <tr th:each="r : ${page.content()}">
+                                <td class="font-weight-bold" th:text="${terminalCodes.getOrDefault(r.terminalId(), '-')}">TILL-1</td>
+                                <td th:text="${names.getOrDefault(r.cashierId(), '-')}">Jane</td>
+                                <td th:text="${#temporals.format(r.openedAt(), 'yyyy-MM-dd HH:mm')}">date</td>
+                                <td th:text="${r.closedAt() == null} ? '-' : ${#temporals.format(r.closedAt(), 'yyyy-MM-dd HH:mm')}">date</td>
+                                <td class="text-right" th:text="${r.expectedClosingCash() == null} ? '-' : ${#numbers.formatDecimal(r.expectedClosingCash(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${r.actualClosingCash() == null} ? '-' : ${#numbers.formatDecimal(r.actualClosingCash(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:classappend="${r.variance() != null and r.variance().signum() != 0} ? 'pos-variance'"
+                                    th:text="${r.variance() == null} ? '-' : ${#numbers.formatDecimal(r.variance(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td><span class="badge" th:classappend="${r.status().name() == 'OPEN'} ? 'badge-success' : 'badge-secondary'" th:text="#{|pos.session.status.${r.status()}|}">Open</span></td>
+                                <td class="text-right"><a class="btn btn-sm btn-light" th:href="@{/pos/sessions/{id}(id=${r.id()})}"><i class="zmdi zmdi-arrow-right"></i></a></td>
+                            </tr>
+                            <tr th:if="${page.content().isEmpty()}"><td colspan="9" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <small class="pms-muted" th:utext="#{common.showing(${page.from()}, ${page.to()}, ${page.totalElements()})}">Showing</small>
+                        <nav th:if="${page.totalPages() > 1}">
+                            <ul class="pagination pagination-sm justify-content-end mb-0">
+                                <li class="page-item" th:classappend="${!page.hasPrevious()} ? 'disabled'"><a class="page-link" th:href="@{/pos/sessions(branchId=${scope.branchId()},status=${status},page=${page.page() - 1})}">&laquo;</a></li>
+                                <th:block th:each="n : ${page.pages()}">
+                                    <li class="page-item disabled" th:if="${n == -1}"><span class="page-link">&hellip;</span></li>
+                                    <li class="page-item" th:unless="${n == -1}" th:classappend="${n == page.page()} ? 'active'"><a class="page-link" th:text="${n + 1}" th:href="@{/pos/sessions(branchId=${scope.branchId()},status=${status},page=${n})}">1</a></li>
+                                </th:block>
+                                <li class="page-item" th:classappend="${!page.hasNext()} ? 'disabled'"><a class="page-link" th:href="@{/pos/sessions(branchId=${scope.branchId()},status=${status},page=${page.page() + 1})}">&raquo;</a></li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="scripts"><th:block th:replace="~{pos/fragments :: assets}"/></th:block>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'posRegister')}">
+<head><title th:text="#{pos.register.title}">Register</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3" th:if="${needsBranch}">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <span th:text="#{pos.register.needsBranch}">Selling needs an account assigned to a branch.</span>
+                <a class="alert-link" th:href="@{/pos/sessions}" th:text="#{menu.posSessions}">Shifts</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-3" th:unless="${needsBranch}">
+        <div class="col-12" th:if="${cards.isEmpty()}">
+            <div class="alert alert-info" th:text="#{pos.register.noTerminal}">No terminal yet.</div>
+        </div>
+
+        <div class="col-lg-6" th:each="c : ${cards}">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0">
+                            <i class="zmdi zmdi-dock"></i>
+                            <span th:text="|${c.terminal().code()} - ${c.terminal().name()}|">TILL-1</span>
+                        </div>
+                        <span class="badge" th:classappend="${c.open()} ? 'badge-success' : 'badge-secondary'"
+                              th:text="${c.open()} ? #{pos.register.open} : #{pos.register.closed}">Open</span>
+                    </div>
+                    <hr>
+
+                    <!-- no shift -->
+                    <th:block th:unless="${c.open()}">
+                        <p class="pms-muted" th:text="#{pos.register.closed.help}">Open the register with the cash in the drawer to start selling.</p>
+                        <button type="button" class="btn pms-btn-solid px-4" th:if="${canOpen}" data-toggle="modal" data-target="#openModal"
+                                th:attr="data-action=@{/pos/terminals/{t}/open(t=${c.terminal().id()})},data-name=${c.terminal().code()}">
+                            <i class="zmdi zmdi-lock-open"></i> <span th:text="#{pos.register.openBtn}">Open register</span></button>
+                    </th:block>
+
+                    <!-- open shift -->
+                    <th:block th:if="${c.open()}">
+                        <div class="pms-muted mb-2">
+                            <span th:text="#{pos.register.by(${c.cashierName()})}">By Jane</span> -
+                            <span th:text="#{pos.register.since(${#temporals.format(c.session().openedAt(), 'yyyy-MM-dd HH:mm')})}">since</span> -
+                            <span th:text="#{pos.register.float(${#numbers.formatDecimal(c.session().openingCash(),1,'COMMA',2,'POINT')})}">float</span>
+                        </div>
+
+                        <div class="pms-actions mb-3">
+                            <form class="d-inline" method="post" th:if="${canSell}" th:action="@{/pos/terminals/{t}/sales(t=${c.terminal().id()})}">
+                                <button type="submit" class="btn btn-success px-4"><i class="zmdi zmdi-plus"></i> <span th:text="#{pos.register.newSale}">New sale</span></button>
+                            </form>
+                            <button type="button" class="btn btn-light" th:if="${canOpen}" data-toggle="modal" data-target="#closeModal"
+                                    th:attr="data-action=@{/pos/sessions/{s}/close(s=${c.session().id()})},data-name=${c.terminal().code()}">
+                                <i class="zmdi zmdi-lock"></i> <span th:text="#{pos.register.closeBtn}">Close register</span></button>
+                            <a class="btn btn-light" th:href="@{/pos/sessions/{s}(s=${c.session().id()})}"><i class="zmdi zmdi-time"></i> <span th:text="#{pos.session.details}">Shift details</span></a>
+                        </div>
+
+                        <div th:if="${!c.openSales().isEmpty()}">
+                            <div class="pms-muted mb-1" th:text="#{pos.register.inProgress}">Sales in progress</div>
+                            <ul class="list-unstyled mb-0">
+                                <li class="d-flex justify-content-between align-items-center py-1 pos-open-sale" th:each="s : ${c.openSales()}">
+                                    <span>
+                                        <strong th:text="${s.saleNumber()}">POS-000001</strong>
+                                        <span class="badge badge-warning ml-1" th:if="${s.status().name() == 'HELD'}" th:text="#{pos.sale.status.HELD}">Held</span>
+                                        <span class="badge badge-light ml-1" th:if="${s.status().name() == 'DRAFT'}" th:text="#{pos.sale.status.DRAFT}">Draft</span>
+                                        <span class="pms-muted" th:text="|${names.getOrDefault(s.cashierId(), '-')} - ${#numbers.formatDecimal(s.grandTotal(),1,'COMMA',2,'POINT')}|">Jane - 0.00</span>
+                                    </span>
+                                    <span class="text-nowrap">
+                                        <a class="btn btn-sm btn-light" th:href="@{/pos/sales/{id}(id=${s.id()})}"><i class="zmdi zmdi-arrow-right"></i> <span th:text="#{pos.register.continue}">Continue</span></a>
+                                        <form class="d-inline" method="post" th:if="${canCancel}" th:action="@{/pos/sales/{id}/cancel(id=${s.id()})}">
+                                            <button type="submit" class="btn btn-sm btn-danger" th:title="#{pos.sale.cancel}"
+                                                    onclick="return confirm(this.dataset.msg)" th:attr="data-msg=#{pos.sale.cancel.confirm}"><i class="zmdi zmdi-delete"></i></button>
+                                        </form>
+                                    </span>
+                                </li>
+                            </ul>
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- open / close dialogs: the action is set per terminal by pos.js -->
+    <div class="modal fade" id="openModal" tabindex="-1" role="dialog" th:if="${canOpen}">
+        <div class="modal-dialog" role="document"><div class="modal-content">
+            <form method="post" th:action="@{/pos/terminals/none/open}">
+                <div class="modal-header"><h5 class="modal-title"><span th:text="#{pos.register.openBtn}">Open register</span>: <span class="pos-modal-name"></span></h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <div class="form-group"><label for="open-amount" th:text="#{pos.register.openingCash}">Cash in the drawer</label>
+                        <input id="open-amount" name="amount" type="number" step="0.01" min="0" class="form-control" required value="0"></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-success" th:text="#{pos.register.openBtn}">Open register</button></div>
+            </form>
+        </div></div>
+    </div>
+
+    <div class="modal fade" id="closeModal" tabindex="-1" role="dialog" th:if="${canOpen}">
+        <div class="modal-dialog" role="document"><div class="modal-content">
+            <form method="post" th:action="@{/pos/sessions/none/close}">
+                <div class="modal-header"><h5 class="modal-title"><span th:text="#{pos.register.closeBtn}">Close register</span>: <span class="pos-modal-name"></span></h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <p class="pms-muted" th:text="#{pos.register.close.help}">Count the cash in the drawer. The expected amount is worked out when you confirm.</p>
+                    <div class="form-group"><label for="close-amount" th:text="#{pos.register.countedCash}">Counted cash</label>
+                        <input id="close-amount" name="amount" type="number" step="0.01" min="0" class="form-control" required></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-warning" th:text="#{pos.register.closeBtn}">Close register</button></div>
+            </form>
+        </div></div>
+    </div>
+</th:block>
+<th:block th:fragment="scripts"><th:block th:replace="~{pos/fragments :: assets}"/></th:block>
+</body>
+</html>

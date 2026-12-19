@@ -13,6 +13,8 @@ import java.util.List;
 public interface POSSaleMapper {
 
     @Mapping(target = "items", ignore = true)
+    @Mapping(source = "registerSession.id", target = "registerSessionId")
+    @Mapping(source = "registerSession.terminal.id", target = "terminalId")
     POSSaleResponse toResponseWithoutItems(POSSale entity);
 
     @Mapping(source = "product.id", target = "productId")
@@ -25,7 +27,7 @@ public interface POSSaleMapper {
         return new POSSaleResponse(
                 base.id(), base.saleNumber(), base.cashierId(), base.customerId(), base.status(),
                 base.subtotal(), base.discountTotal(), base.taxTotal(), base.grandTotal(),
-                itemResponses, base.completedAt()
+                itemResponses, base.completedAt(), base.registerSessionId(), base.terminalId()
         );
     }
 }

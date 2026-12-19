@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rw.afriteck.pms.common.enums.ERecordStatus;
+import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
 import rw.afriteck.pms.common.exception.DuplicateResourceException;
 import rw.afriteck.pms.common.exception.ResourceNotFoundException;
 import rw.afriteck.pms.pos.dtos.*;
@@ -12,6 +13,8 @@ import rw.afriteck.pms.pos.mapper.POSTerminalMapper;
 import rw.afriteck.pms.pos.model.POSProductCategory;
 import rw.afriteck.pms.pos.model.POSTerminal;
 import rw.afriteck.pms.pos.repository.POSProductCategoryRepository;
+import rw.afriteck.pms.pos.enums.ERegisterSessionStatus;
+import rw.afriteck.pms.pos.repository.POSRegisterSessionRepository;
 import rw.afriteck.pms.pos.repository.POSTerminalRepository;
 import rw.afriteck.pms.pos.service.POSProductCategoryService;
 import rw.afriteck.pms.pos.service.POSTerminalService;
@@ -26,6 +29,7 @@ public class POSTerminalServiceImpl implements POSTerminalService {
     private final POSTerminalRepository terminalRepo;
     private final POSTerminalMapper mapper;
     private final PosBranchAccess branchAccess;
+    private final POSRegisterSessionRepository sessionRepo;
 
     @Override
     @Transactional
@@ -69,6 +73,10 @@ public class POSTerminalServiceImpl implements POSTerminalService {
     @Transactional
     public POSTerminalResponse deactivate(UUID id) {
         POSTerminal entity = getOrThrow(id);
+        if (sessionRepo.existsByTerminalIdAndStatus(id, ERegisterSessionStatus.OPEN)) {
+            throw new BusinessRuleViolationException("TERMINAL_HAS_OPEN_SESSION",
+                    "Close the open register session of this terminal before deactivating it");
+        }
         entity.setStatus(ERecordStatus.INACTIVE);
         return mapper.toResponse(entity);
     }

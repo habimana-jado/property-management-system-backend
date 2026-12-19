@@ -1,0 +1,32 @@
+<!-- pos/fragments.html : shared bits of the POS screens -->
+
+<!-- branch picker for lists (hotel-wide accounts); scope = PosScope.Scope; extra hidden filters are kept by the caller's form -->
+<div class="card" th:fragment="branch(action)">
+    <div class="card-body py-3">
+        <form method="get" th:action="@{${action}}" class="form-inline">
+            <th:block th:if="${!scope.branchLocked() and scope.branches().size() > 1}">
+                <label class="mr-2" for="branchId" th:text="#{restaurant.branch}">Branch</label>
+                <select id="branchId" name="branchId" class="form-control mr-3" onchange="this.form.submit()">
+                    <option value="" th:text="#{restaurant.branch.choose}">Choose a branch</option>
+                    <option th:each="b : ${scope.branches()}" th:value="${b.id()}" th:text="${b.name()}"
+                            th:selected="${scope.branch() != null and scope.branch().id() == b.id()}">Main</option>
+                </select>
+            </th:block>
+            <span class="pms-muted" th:if="${scope.branch() != null and (scope.branchLocked() or scope.branches().size() <= 1)}"
+                  th:text="${scope.branch().name()}">Main</span>
+        </form>
+    </div>
+</div>
+
+<div th:fragment="pickBranch" class="alert alert-info" th:if="${scope.branch() == null}" th:text="#{pos.setup.pickBranch}">Choose a branch.</div>
+
+<!-- sale status badge -->
+<span th:fragment="saleBadge(status)" class="badge"
+      th:classappend="${status.name() == 'COMPLETED'} ? 'badge-success' : (${status.name() == 'ON_CREDIT'} ? 'badge-info' : (${status.name() == 'CANCELLED'} ? 'badge-danger' : 'badge-warning'))"
+      th:text="#{|pos.sale.status.${status}|}">Completed</span>
+
+<!-- page assets -->
+<th:block th:fragment="assets">
+    <link rel="stylesheet" th:href="@{/assets/css/pos.css}">
+    <script th:src="@{/assets/js/pos.js}"></script>
+</th:block>

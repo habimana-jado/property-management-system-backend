@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockDocuments')}">
+<head><title th:text="#{stock.docs.title}">Documents</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div th:replace="~{stock/fragments :: branchPicker('/stock/documents')}"></div>
+            <th:block th:replace="~{stock/fragments :: branchNotice}"></th:block>
+            <div class="card" th:if="${branchBound}">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{stock.docs.title}">Stock documents</div>
+                    <hr>
+                    <form method="get" th:action="@{/stock/documents}" class="mb-3">
+                        <div class="form-row">
+                            <div class="col-md-2 mb-2">
+                                <select name="storeId" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{stock.allStores}">All stores</option>
+                                    <option th:each="s : ${stores}" th:value="${s.id()}" th:text="${s.name()}"
+                                            th:selected="${storeId != null and storeId == s.id()}">Main</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <select name="type" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{stock.allTypes}">All types</option>
+                                    <option th:each="t : ${types}" th:value="${t}" th:text="#{|stock.docType.${t}|}"
+                                            th:selected="${type != null and type == t}">Receipt</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <select name="status" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{stock.allStatuses}">All statuses</option>
+                                    <option th:each="t : ${statuses}" th:value="${t}" th:text="#{|stock.docStatus.${t}|}"
+                                            th:selected="${status != null and status == t}">Posted</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2"><input type="date" name="from" class="form-control" th:value="${from}" th:title="#{stock.from}"></div>
+                            <div class="col-md-2 mb-2"><input type="date" name="to" class="form-control" th:value="${to}" th:title="#{stock.to}"></div>
+                            <div class="col-md-2 mb-2"><button type="submit" class="btn btn-light btn-block" th:title="#{setup.menu.searchBtn}"><i class="icon-magnifier"></i></button></div>
+                        </div>
+                    </form>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{stock.col.docNo}">Number</th>
+                                <th scope="col" th:text="#{stock.col.date}">Date</th>
+                                <th scope="col" th:text="#{stock.col.type}">Type</th>
+                                <th scope="col" th:text="#{stock.col.store}">Store</th>
+                                <th scope="col" th:text="#{setup.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="d : ${page.content()}">
+                                <td class="font-weight-bold" th:text="${d.documentNo()}">RCP-000001</td>
+                                <td th:text="${@stockFmt.dateTime(d.postedAt())}">01/01/2027 10:00</td>
+                                <td>
+                                    <span th:text="#{|stock.docType.${d.documentType()}|}">Receipt</span>
+                                    <small class="pms-muted" th:if="${d.purpose() != null}" th:text="'(' + #{${'stock.purpose.' + d.purpose()}} + ')'"></small>
+                                </td>
+                                <td>
+                                    <span th:text="${d.storeName()}">Main</span>
+                                    <span th:if="${d.counterpartStoreName() != null}" th:text="'→ ' + ${d.counterpartStoreName()}"></span>
+                                </td>
+                                <td>
+                                    <span class="badge badge-success" th:if="${d.status().name() == 'POSTED'}" th:text="#{stock.docStatus.POSTED}">Posted</span>
+                                    <span class="badge badge-warning" th:unless="${d.status().name() == 'POSTED'}" th:text="#{|stock.docStatus.${d.status()}|}">Reversed</span>
+                                </td>
+                                <td class="text-right"><a class="btn btn-sm btn-light" th:href="@{/stock/documents/{id}(id=${d.id()})}" th:title="#{stock.item.view}"><i class="zmdi zmdi-eye"></i></a></td>
+                            </tr>
+                            <tr th:if="${page.content().isEmpty()}">
+                                <td colspan="6" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div th:replace="~{stock/fragments :: pager(${page})}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

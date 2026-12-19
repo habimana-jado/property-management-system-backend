@@ -14,5 +14,27 @@
         </form>
     </div>
 </div>
+
+<!-- Notices shown instead of the page content when no branch is selected. Needs "stockScope". -->
+<th:block th:fragment="branchNotice">
+    <div class="alert alert-info" th:if="${!stockScope.hasBranch() and !stockScope.branches().isEmpty()}" th:text="#{stock.chooseBranch}">Choose a branch.</div>
+    <div class="alert alert-warning" th:if="${stockScope.branches().isEmpty()}" th:text="#{stock.noBranches}">No branch yet.</div>
+</th:block>
+
+<!-- Page links and the "showing x to y" line for a PageView. -->
+<div th:fragment="pager(page)" class="d-flex justify-content-between align-items-center" th:if="${page.totalElements() > 0}">
+    <small class="pms-muted" th:utext="#{common.showing(${page.from()}, ${page.to()}, ${page.totalElements()})}">Showing</small>
+    <ul class="pagination pagination-sm mb-0" th:if="${page.totalPages() > 1}">
+        <li class="page-item" th:classappend="${!page.hasPrevious()} ? 'disabled'">
+            <a class="page-link" th:href="${@uiLinks.page(page.page() - 1)}">&laquo;</a></li>
+        <th:block th:each="n : ${page.pages()}">
+            <li class="page-item disabled" th:if="${n == -1}"><span class="page-link">&hellip;</span></li>
+            <li class="page-item" th:unless="${n == -1}" th:classappend="${n == page.page()} ? 'active'">
+                <a class="page-link" th:href="${@uiLinks.page(n)}" th:text="${n + 1}">1</a></li>
+        </th:block>
+        <li class="page-item" th:classappend="${!page.hasNext()} ? 'disabled'">
+            <a class="page-link" th:href="${@uiLinks.page(page.page() + 1)}">&raquo;</a></li>
+    </ul>
+</div>
 </body>
 </html>

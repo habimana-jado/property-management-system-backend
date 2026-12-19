@@ -1,9 +1,14 @@
 package rw.afriteck.pms.pos.service.impl;
 
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rw.afriteck.pms.common.enums.EPayableType;
+import rw.afriteck.pms.common.enums.ERecordStatus;
 import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
 import rw.afriteck.pms.common.exception.ForbiddenException;
 import rw.afriteck.pms.common.exception.ResourceNotFoundException;
@@ -28,7 +33,11 @@ import rw.afriteck.pms.stock.api.enums.EMovementSourceType;
 import rw.afriteck.pms.stock.api.enums.EOutletType;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -60,6 +69,9 @@ public class POSSaleServiceImpl implements POSSaleService {
         POSRegisterSession session = sessionRepo.findByTerminalIdAndStatus(request.terminalId(), ERegisterSessionStatus.OPEN)
                 .orElseThrow(() -> new BusinessRuleViolationException("NO_ACTIVE_SESSION",
                         "No open register session on this terminal — start a shift before selling"));
+        if (!session.getHotelBranchId().equals(branchId)) {
+            throw new ForbiddenException("TERMINAL_BRANCH_MISMATCH", "This terminal does not belong to your branch");
+        }
 
         POSSale sale = new POSSale();
         sale.setHotelBranchId(branchId);
@@ -79,6 +91,12 @@ public class POSSaleServiceImpl implements POSSaleService {
         POSSale sale = getDraftOrThrow(saleId);
         POSProduct product = productRepo.findById(request.productId())
                 .orElseThrow(() -> new ResourceNotFoundException("POSProduct", request.productId()));
+        if (!product.getHotelBranchId().equals(sale.getHotelBranchId())) {
+            throw new ResourceNotFoundException("POSProduct", request.productId());
+        }
+        if (product.getStatus() != ERecordStatus.ACTIVE) {
+            throw new BusinessRuleViolationException("PRODUCT_INACTIVE", product.getName() + " is not available for sale");
+        }
 
         POSSaleItem item = saleItemRepo.findBySaleIdAndProductId(saleId, product.getId())
                 .orElseGet(() -> {
@@ -147,6 +165,7 @@ public class POSSaleServiceImpl implements POSSaleService {
         if (sale.getStatus() != ESaleStatus.HELD) {
             throw new BusinessRuleViolationException("SALE_NOT_HELD", "Sale " + saleId + " is not held");
         }
+        requireSessionOpen(sale);
         sale.setStatus(ESaleStatus.DRAFT);
         return mapper.toResponse(sale, getItems(saleId));
     }
@@ -237,6 +256,59 @@ public class POSSaleServiceImpl implements POSSaleService {
         return mapper.toResponse(sale, getItems(saleId));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<POSSaleSummaryResponse> findOpenBySession(UUID sessionId) {
+        POSRegisterSession session = sessionRepo.findById(sessionId)
+                .orElseThrow(() -> new ResourceNotFoundException("POSRegisterSession", sessionId));
+        branchAccess.require(session.getHotelBranchId());
+        return saleRepo.findByRegisterSessionIdAndStatusInOrderByCreatedAtAsc(
+                        sessionId, List.of(ESaleStatus.DRAFT, ESaleStatus.HELD))
+                .stream().map(POSSaleServiceImpl::toSummary).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<POSSaleSummaryResponse> search(UUID hotelBranchId, ESaleStatus status, UUID registerSessionId,
+                                               LocalDate from, LocalDate to, Pageable pageable) {
+        branchAccess.require(hotelBranchId);
+        ZoneId zone = ZoneId.systemDefault();
+
+        Specification<POSSale> spec = (root, query, cb) -> {
+            List<Predicate> where = new ArrayList<>();
+            where.add(cb.equal(root.get("hotelBranchId"), hotelBranchId));
+            if (status != null) {
+                where.add(cb.equal(root.get("status"), status));
+            }
+            if (registerSessionId != null) {
+                where.add(cb.equal(root.get("registerSession").get("id"), registerSessionId));
+            }
+            if (from != null) {
+                where.add(cb.greaterThanOrEqualTo(root.<Instant>get("createdAt"), from.atStartOfDay(zone).toInstant()));
+            }
+            if (to != null) {
+                where.add(cb.lessThan(root.<Instant>get("createdAt"), to.plusDays(1).atStartOfDay(zone).toInstant()));
+            }
+            return cb.and(where.toArray(Predicate[]::new));
+        };
+        return saleRepo.findAll(spec, pageable).map(POSSaleServiceImpl::toSummary);
+    }
+
+    private static POSSaleSummaryResponse toSummary(POSSale s) {
+        return new POSSaleSummaryResponse(s.getId(), s.getSaleNumber(), s.getCashierId(), s.getCustomerId(),
+                s.getStatus(), s.getGrandTotal(),
+                s.getCreatedAt() == null ? null : LocalDateTime.ofInstant(s.getCreatedAt(), ZoneId.systemDefault()),
+                s.getCompletedAt(), s.getRegisterSession().getId());
+    }
+
+    /** Money and stock move through the session's drawer: nothing may be sold, resumed or paid once it is closed. */
+    private static void requireSessionOpen(POSSale sale) {
+        if (sale.getRegisterSession().getStatus() != ERegisterSessionStatus.OPEN) {
+            throw new BusinessRuleViolationException("SESSION_CLOSED",
+                    "The register session of this sale is closed");
+        }
+    }
+
     private void deductStockForSale(POSSale sale, List<POSSaleItem> items) {
         List<SaleLine> lines = items.stream()
                 .filter(i -> i.getProduct().isTrackInventory())
@@ -272,6 +344,7 @@ public class POSSaleServiceImpl implements POSSaleService {
             throw new BusinessRuleViolationException("SALE_NOT_EDITABLE",
                     "Sale " + saleId + " is not in a draft state");
         }
+        requireSessionOpen(sale);
         return sale;
     }
 
@@ -297,6 +370,7 @@ public class POSSaleServiceImpl implements POSSaleService {
             throw new BusinessRuleViolationException("SALE_NOT_EDITABLE",
                     "Sale " + saleId + " is not in a draft state");
         }
+        requireSessionOpen(sale);
         return sale;
     }
 

@@ -16,6 +16,16 @@ class StockNav implements NavContributor {
     @Override
     public List<NavSectionDef> sections() {
         return List.of(
+                new NavSectionDef("nav.section.stockStock", List.of(
+                        NavItemDef.of("stockOnHand", "zmdi zmdi-view-list-alt", "/stock/on-hand", Code.VIEW),
+                        NavItemDef.of("stockLowStock", "zmdi zmdi-alert-triangle", "/stock/low-stock", Code.VIEW))),
+                new NavSectionDef("nav.section.stockOps", List.of(
+                        NavItemDef.of("stockNew", "zmdi zmdi-plus-circle", "/stock/new",
+                                Code.RECEIPT_POST, Code.TRANSFER_POST, Code.DAMAGE_REPORT_POST, Code.WRITE_OFF_POST,
+                                Code.ADJUSTMENT_POST, Code.CONSUMPTION_POST),
+                        NavItemDef.of("stockDocuments", "zmdi zmdi-assignment", "/stock/documents", Code.HISTORY_VIEW)
+                                .withPrefixes("/stock/documents"),
+                        NavItemDef.of("stockMovements", "zmdi zmdi-time-restore", "/stock/movements", Code.HISTORY_VIEW))),
                 new NavSectionDef("nav.section.stockCatalog", List.of(
                         NavItemDef.of("stockItems", "zmdi zmdi-storage", "/stock/items", Code.CATALOG_VIEW, Code.CATALOG_MANAGE),
                         NavItemDef.of("stockCategories", "zmdi zmdi-label", "/stock/categories", Code.CATALOG_VIEW, Code.CATALOG_MANAGE))),

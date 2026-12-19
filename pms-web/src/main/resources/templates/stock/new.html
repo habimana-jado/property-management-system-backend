@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockNew')}">
+<head><title th:text="#{stock.new.title}">New stock document</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div th:replace="~{stock/fragments :: branchPicker('/stock/new')}"></div>
+            <th:block th:replace="~{stock/fragments :: branchNotice}"></th:block>
+            <div class="card" th:if="${branchBound}">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{stock.new.title}">New stock document</div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-md-6 col-lg-4 mb-3" th:each="k : ${kinds}">
+                            <a class="d-block h-100 p-3 border rounded text-decoration-none" th:href="@{/stock/new/{k}(k=${k.name()})}">
+                                <div class="font-weight-bold" th:text="#{${'stock.kind.' + k.name()}}">Receive stock</div>
+                                <small class="pms-muted" th:text="#{${'stock.kind.' + k.name() + '.hint'}}">hint</small>
+                            </a>
+                        </div>
+                        <div class="col-12" th:if="${kinds.isEmpty()}">
+                            <p class="pms-muted mb-0" th:text="#{stock.new.none}">Your account cannot post stock documents.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

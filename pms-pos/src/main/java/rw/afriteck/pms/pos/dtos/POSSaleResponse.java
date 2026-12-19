@@ -18,6 +18,8 @@ public record POSSaleResponse(
         BigDecimal taxTotal,
         BigDecimal grandTotal,
         List<POSSaleItemResponse> items,
-        LocalDateTime completedAt
+        LocalDateTime completedAt,
+        UUID registerSessionId,
+        UUID terminalId
 ) {
 }

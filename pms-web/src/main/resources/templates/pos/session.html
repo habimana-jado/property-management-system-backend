@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'posSessions')}">
+<head><title th:text="#{pos.session.title}">Shift</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0"><span th:text="${terminal.code()}">TILL-1</span>
+                            <span class="badge ml-2" th:classappend="${session.status().name() == 'OPEN'} ? 'badge-success' : 'badge-secondary'" th:text="#{|pos.session.status.${session.status()}|}">Open</span></div>
+                        <a class="btn pms-btn-solid btn-sm" th:href="@{/pos/sessions}"><i class="zmdi zmdi-arrow-left"></i> <span th:text="#{menu.posSessions}">Shifts</span></a>
+                    </div>
+                    <hr>
+                    <dl class="row mb-0 pos-dl">
+                        <dt class="col-6" th:text="#{pos.sales.cashier}">Cashier</dt><dd class="col-6 text-right" th:text="${cashierName}">Jane</dd>
+                        <dt class="col-6" th:text="#{pos.session.opened}">Opened</dt><dd class="col-6 text-right" th:text="${#temporals.format(session.openedAt(), 'yyyy-MM-dd HH:mm')}">date</dd>
+                        <dt class="col-6" th:text="#{pos.session.closedAt}">Closed</dt><dd class="col-6 text-right" th:text="${session.closedAt() == null} ? '-' : ${#temporals.format(session.closedAt(), 'yyyy-MM-dd HH:mm')}">-</dd>
+                        <dt class="col-6" th:text="#{pos.session.float}">Opening cash</dt><dd class="col-6 text-right" th:text="${#numbers.formatDecimal(session.openingCash(),1,'COMMA',2,'POINT')}">0.00</dd>
+                        <dt class="col-6" th:text="#{pos.session.expected}">Expected cash</dt><dd class="col-6 text-right" th:text="${session.expectedClosingCash() == null} ? '-' : ${#numbers.formatDecimal(session.expectedClosingCash(),1,'COMMA',2,'POINT')}">-</dd>
+                        <dt class="col-6" th:text="#{pos.session.counted}">Counted</dt><dd class="col-6 text-right" th:text="${session.actualClosingCash() == null} ? '-' : ${#numbers.formatDecimal(session.actualClosingCash(),1,'COMMA',2,'POINT')}">-</dd>
+                        <dt class="col-6" th:text="#{pos.session.variance}">Variance</dt>
+                        <dd class="col-6 text-right" th:classappend="${session.variance() != null and session.variance().signum() != 0} ? 'pos-variance'"
+                            th:text="${session.variance() == null} ? '-' : ${#numbers.formatDecimal(session.variance(),1,'COMMA',2,'POINT')}">-</dd>
+                    </dl>
+                    <div class="pms-muted mt-2" th:text="#{pos.session.cashOnly}">Expected cash counts cash payments only; card and mobile money are not in the drawer.</div>
+                    <button type="button" class="btn btn-warning mt-3" th:if="${canClose}" data-toggle="modal" data-target="#closeModal">
+                        <i class="zmdi zmdi-lock"></i> <span th:text="#{pos.register.closeBtn}">Close register</span></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7" th:if="${canSeeSales}">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{pos.session.sales}">Sales of this shift</div>
+                        <a class="btn btn-light btn-sm" th:href="@{/pos/sales(branchId=${session.hotelBranchId()},sessionId=${session.id()})}" th:text="#{pos.session.allSales}">Open in sales</a>
+                    </div>
+                    <hr>
+                    <div class="row text-center mb-3">
+                        <div class="col-4"><div class="pms-muted" th:text="#{pos.session.paidSales}">Paid</div>
+                            <strong th:text="${#numbers.formatDecimal(totals.completedTotal(),1,'COMMA',2,'POINT')}">0.00</strong>
+                            <div class="pms-muted" th:text="${totals.completedCount()}">0</div></div>
+                        <div class="col-4"><div class="pms-muted" th:text="#{pos.session.creditSales}">On credit</div>
+                            <strong th:text="${#numbers.formatDecimal(totals.creditTotal(),1,'COMMA',2,'POINT')}">0.00</strong>
+                            <div class="pms-muted" th:text="${totals.creditCount()}">0</div></div>
+                        <div class="col-4"><div class="pms-muted" th:text="#{pos.session.cancelledSales}">Cancelled</div>
+                            <strong th:text="${totals.cancelledCount()}">0</strong>
+                            <div class="pms-muted" th:if="${totals.openCount() > 0}" th:text="#{pos.session.stillOpen(${totals.openCount()})}">1 open</div></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <tbody>
+                            <tr th:each="r : ${rows}">
+                                <td class="font-weight-bold" th:text="${r.saleNumber()}">POS-000001</td>
+                                <td th:text="${r.startedAt() == null} ? '-' : ${#temporals.format(r.startedAt(), 'HH:mm')}">10:30</td>
+                                <td><span th:replace="~{pos/fragments :: saleBadge(${r.status()})}"></span></td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(r.grandTotal(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right"><a class="btn btn-sm btn-light" th:href="@{/pos/sales/{id}(id=${r.id()})}"><i class="zmdi zmdi-arrow-right"></i></a></td>
+                            </tr>
+                            <tr th:if="${rows.isEmpty()}"><td class="text-center pms-muted" th:text="#{common.noResults}">No results found</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="closeModal" tabindex="-1" role="dialog" th:if="${canClose}">
+        <div class="modal-dialog" role="document"><div class="modal-content">
+            <form method="post" th:action="@{/pos/sessions/{s}/close(s=${session.id()})}">
+                <div class="modal-header"><h5 class="modal-title" th:text="#{pos.register.closeBtn}">Close register</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <p class="pms-muted" th:text="#{pos.register.close.help}">Count the cash in the drawer.</p>
+                    <div class="form-group"><label for="close-amount" th:text="#{pos.register.countedCash}">Counted cash</label>
+                        <input id="close-amount" name="amount" type="number" step="0.01" min="0" class="form-control" required></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-warning" th:text="#{pos.register.closeBtn}">Close register</button></div>
+            </form>
+        </div></div>
+    </div>
+</th:block>
+<th:block th:fragment="scripts"><th:block th:replace="~{pos/fragments :: assets}"/></th:block>
+</body>
+</html>

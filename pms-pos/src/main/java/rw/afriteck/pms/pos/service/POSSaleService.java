@@ -1,8 +1,13 @@
 package rw.afriteck.pms.pos.service;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
+import rw.afriteck.pms.pos.enums.ESaleStatus;
 import rw.afriteck.pms.pos.dtos.*;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 public interface POSSaleService {
@@ -27,4 +32,14 @@ public interface POSSaleService {
     POSCreditSaleResponse completeOnCredit(UUID saleId, CompleteSaleOnCreditRequest request);
 
     POSSaleResponse findById(UUID saleId);
+
+    /** Draft and held sales of one register session, oldest first (what a cashier can still work on). */
+    List<POSSaleSummaryResponse> findOpenBySession(UUID sessionId);
+
+    /**
+     * Sales of one branch, newest first. Every filter except the branch is optional; dates are inclusive and compare
+     * against the day the sale was started.
+     */
+    Page<POSSaleSummaryResponse> search(UUID hotelBranchId, ESaleStatus status, UUID registerSessionId,
+                                        LocalDate from, LocalDate to, Pageable pageable);
 }

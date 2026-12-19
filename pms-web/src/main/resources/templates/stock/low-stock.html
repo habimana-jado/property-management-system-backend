@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockLowStock')}">
+<head><title th:text="#{stock.low.title}">Low stock</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div th:replace="~{stock/fragments :: branchPicker('/stock/low-stock')}"></div>
+            <th:block th:replace="~{stock/fragments :: branchNotice}"></th:block>
+            <div class="card" th:if="${branchBound}">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{stock.low.title}">Low stock</div>
+                    <p class="pms-muted" th:text="#{stock.low.hint}">Items below their reorder level.</p>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{stock.col.code}">Code</th>
+                                <th scope="col" th:text="#{stock.item.title}">Item</th>
+                                <th scope="col" class="text-right" th:text="#{stock.col.onhand}">On hand</th>
+                                <th scope="col" class="text-right" th:text="#{stock.item.reorder}">Reorder level</th>
+                                <th scope="col" th:text="#{stock.item.unit}">Unit</th>
+                                <th scope="col" th:text="#{stock.low.stores}">By store</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="a : ${alerts}">
+                                <td th:text="${a.itemCode()}">COLA</td>
+                                <td class="font-weight-bold" th:text="${a.itemName()}">Cola</td>
+                                <td class="text-right text-danger" th:text="${#numbers.formatDecimal(a.totalOnHand(), 1, 'COMMA', 2, 'POINT')}">2.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(a.reorderLevel(), 1, 'COMMA', 2, 'POINT')}">10.00</td>
+                                <td th:text="${a.baseUnitCode()}">PCS</td>
+                                <td><span class="d-block" th:each="q : ${a.stores()}"
+                                          th:text="|${q.storeName()}: ${#numbers.formatDecimal(q.quantityOnHand(), 1, 'COMMA', 2, 'POINT')}|">Main: 2.00</span></td>
+                            </tr>
+                            <tr th:if="${alerts.isEmpty()}">
+                                <td colspan="6" class="text-center pms-muted" th:text="#{stock.low.none}">Nothing is below its reorder level.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

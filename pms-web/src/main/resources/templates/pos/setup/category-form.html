@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'posCategories')}">
+<head><title th:text="${editing != null} ? #{pos.category.edit} : #{pos.category.new}">Category</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="${editing != null} ? #{pos.category.edit} : #{pos.category.new}">Category</div>
+                    <hr>
+                    <form th:action="${editing != null} ? @{/admin/setup/pos/categories/{id}(id=${editing.id()})} : @{/admin/setup/pos/categories(branchId=${scope.branchId()})}"
+                          th:object="${form}" method="post" novalidate>
+                        <input type="hidden" name="branchId" th:if="${editing == null}" th:value="${scope.branchId()}"/>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}"><p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p></div>
+                        <div th:replace="~{fragments/form-fields :: input('categoryName', 'setup.col.name', 'text', true, 'off')}"></div>
+                        <div class="form-group mt-3">
+                            <button type="submit" class="btn btn-light px-5" th:text="#{common.save}">Save</button>
+                            <a class="btn btn-light px-4 ml-2" th:href="@{/admin/setup/pos/categories(branchId=${scope.branchId()})}" th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

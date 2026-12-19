@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'posProducts')}">
+<head><title th:text="#{pos.product.title}">POS products</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3"><div class="col-12"><div th:replace="~{pos/fragments :: branch('/admin/setup/pos/products')}"></div></div></div>
+    <div class="row">
+        <div class="col-12">
+            <div th:replace="~{pos/fragments :: pickBranch}"></div>
+            <div class="card" th:if="${scope.branch() != null}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{pos.product.title}">POS products</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}" th:href="@{/admin/setup/pos/products/new(branchId=${scope.branchId()})}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{pos.product.new}">New product</span></a>
+                    </div>
+                    <hr>
+                    <form method="get" th:action="@{/admin/setup/pos/products}" class="mb-3">
+                        <input type="hidden" name="branchId" th:value="${scope.branchId()}"/>
+                        <div class="form-row">
+                            <div class="col-md-5 mb-2"><input type="search" name="q" class="form-control" th:value="${q}" autocomplete="off" th:placeholder="#{pos.product.search}"></div>
+                            <div class="col-md-3 mb-2">
+                                <select name="categoryId" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{setup.menu.allCategories}">All categories</option>
+                                    <option th:each="c : ${categories}" th:value="${c.id()}" th:text="${c.categoryName()}" th:selected="${categoryId != null and categoryId == c.id()}">Drinks</option>
+                                </select></div>
+                            <div class="col-md-2 mb-2">
+                                <select name="status" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{setup.menu.allStatus}">Any status</option>
+                                    <option value="ACTIVE" th:selected="${status == 'ACTIVE'}" th:text="#{common.active}">Active</option>
+                                    <option value="INACTIVE" th:selected="${status == 'INACTIVE'}" th:text="#{common.inactive}">Inactive</option>
+                                </select></div>
+                            <div class="col-md-2 mb-2"><button type="submit" class="btn btn-light btn-block"><i class="icon-magnifier"></i> <span th:text="#{setup.menu.searchBtn}">Search</span></button></div>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr>
+                                <th></th>
+                                <th th:text="#{setup.col.name}">Name</th>
+                                <th th:text="#{pos.product.sku}">SKU</th>
+                                <th th:text="#{pos.product.barcode}">Barcode</th>
+                                <th th:text="#{setup.menu.category}">Category</th>
+                                <th class="text-right" th:text="#{setup.menu.price}">Price</th>
+                                <th th:text="#{setup.menu.stock}">Stock</th>
+                                <th th:text="#{setup.col.status}">Status</th>
+                                <th></th>
+                            </tr></thead>
+                            <tbody>
+                            <th:block th:each="p : ${page.content()}"><tr th:replace="~{::row}"></tr></th:block>
+                            <tr th:if="${page.content().isEmpty()}"><td colspan="9" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <small class="pms-muted" th:utext="#{common.showing(${page.from()}, ${page.to()}, ${page.totalElements()})}">Showing</small>
+                        <nav th:if="${page.totalPages() > 1}">
+                            <ul class="pagination pagination-sm justify-content-end mb-0">
+                                <li class="page-item" th:classappend="${!page.hasPrevious()} ? 'disabled'"><a class="page-link" th:href="@{/admin/setup/pos/products(branchId=${scope.branchId()},q=${q},categoryId=${categoryId},status=${status},page=${page.page() - 1})}">&laquo;</a></li>
+                                <th:block th:each="n : ${page.pages()}">
+                                    <li class="page-item disabled" th:if="${n == -1}"><span class="page-link">&hellip;</span></li>
+                                    <li class="page-item" th:unless="${n == -1}" th:classappend="${n == page.page()} ? 'active'"><a class="page-link" th:text="${n + 1}" th:href="@{/admin/setup/pos/products(branchId=${scope.branchId()},q=${q},categoryId=${categoryId},status=${status},page=${n})}">1</a></li>
+                                </th:block>
+                                <li class="page-item" th:classappend="${!page.hasNext()} ? 'disabled'"><a class="page-link" th:href="@{/admin/setup/pos/products(branchId=${scope.branchId()},q=${q},categoryId=${categoryId},status=${status},page=${page.page() + 1})}">&raquo;</a></li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- one row; also returned alone after activate / deactivate (variable "p", flag "canManage") -->
+<tr th:fragment="row" th:id="|posprod-${p.id()}|">
+    <td class="pos-thumb">
+        <img th:if="${p.imageUrl() != null}" th:src="@{/pos/products/{id}/image(id=${p.id()})}" alt="" loading="lazy">
+        <i th:unless="${p.imageUrl() != null}" class="zmdi zmdi-image-o pms-muted"></i></td>
+    <td class="font-weight-bold" th:text="${p.name()}">Soda</td>
+    <td th:text="${p.sku()}">SKU-1</td>
+    <td th:text="${p.barcode()} ?: '-'">-</td>
+    <td th:text="${p.categoryName()}">Drinks</td>
+    <td class="text-right" th:text="${#numbers.formatDecimal(p.unitPrice(),1,'COMMA',2,'POINT')}">0.00</td>
+    <td><span class="badge badge-info" th:if="${p.trackInventory()}" th:text="#{setup.menu.stock.item}">Stock item</span><span class="pms-muted" th:unless="${p.trackInventory()}">-</span></td>
+    <td>
+        <span class="badge badge-success" th:if="${p.status().name() == 'ACTIVE'}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${p.status().name() == 'ACTIVE'}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <th:block th:if="${canManage}">
+            <a class="btn btn-sm btn-light" th:href="@{/admin/setup/pos/products/{id}/edit(id=${p.id()})}" th:title="#{common.edit}"><i class="zmdi zmdi-edit"></i></a>
+            <form class="d-inline" method="post" th:if="${p.status().name() == 'ACTIVE'}" th:action="@{/admin/setup/pos/products/{id}/deactivate(id=${p.id()})}" th:hx-post="@{/admin/setup/pos/products/{id}/deactivate(id=${p.id()})}"
+                  th:hx-confirm="#{pos.product.confirm.deactivate}" hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-danger" th:title="#{setup.deactivate}"><i class="zmdi zmdi-block"></i></button></form>
+            <form class="d-inline" method="post" th:unless="${p.status().name() == 'ACTIVE'}" th:action="@{/admin/setup/pos/products/{id}/activate(id=${p.id()})}" th:hx-post="@{/admin/setup/pos/products/{id}/activate(id=${p.id()})}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-success" th:title="#{setup.activate}"><i class="zmdi zmdi-check"></i></button></form>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>

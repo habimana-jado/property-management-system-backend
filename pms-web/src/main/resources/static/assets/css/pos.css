@@ -1,0 +1,35 @@
+/* POS screens (selling grid, cart, payment dialog). The theme is dark: surfaces are translucent white, text is white. */
+.pos-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.pos-cat { border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #fff; padding: .3rem .8rem; border-radius: 999px; cursor: pointer; }
+.pos-cat:hover { background: rgba(255,255,255,.18); }
+.pos-cat.active { background: #fff; color: #222; font-weight: 600; }
+
+.pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.pos-tile-form { margin: 0; }
+.pos-tile { display: flex; flex-direction: column; align-items: stretch; width: 100%; height: 100%; padding: 8px; text-align: left;
+            border: 1px solid rgba(255,255,255,.25); border-radius: 8px; background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
+.pos-tile:hover, .pos-tile:focus { background: rgba(255,255,255,.22); outline: none; }
+.pos-tile:active { transform: scale(.98); }
+.pos-tile-img { display: flex; align-items: center; justify-content: center; height: 80px; margin-bottom: 6px; border-radius: 6px;
+                background: rgba(0,0,0,.18); overflow: hidden; font-size: 2rem; opacity: .9; }
+.pos-tile-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.pos-tile-name { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.pos-tile-price { margin-top: auto; padding-top: 4px; opacity: .85; }
+
+.pos-cart-table td, .pos-cart-table th { vertical-align: middle; }
+.pos-qty { display: inline-block; min-width: 1.6rem; text-align: center; font-weight: 600; }
+.pos-qty-btn { padding: .1rem .5rem; line-height: 1.2; }
+.pos-totals { border-top: 1px solid rgba(255,255,255,.25); padding-top: .5rem; }
+.pos-grand { font-size: 1.4rem; margin-top: .25rem; }
+
+.pos-pay-total { font-weight: 700; }
+.pos-pay-summary { display: flex; gap: 2rem; flex-wrap: wrap; }
+.pos-change { font-size: 1.3rem; color: #2ecc71; }
+.pos-variance { color: #ff6b6b; font-weight: 700; }
+.pos-customer { padding: .5rem .75rem; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; background: rgba(255,255,255,.08); }
+.pos-open-sale { border-bottom: 1px solid rgba(255,255,255,.12); }
+.pos-dl dt { font-weight: 400; opacity: .8; }
+
+.pos-thumb { width: 52px; }
+.pos-thumb img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
+.pos-form-img { max-width: 160px; max-height: 160px; border-radius: 8px; }
