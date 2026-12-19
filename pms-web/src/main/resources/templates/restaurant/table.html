@@ -194,7 +194,7 @@
 
     <div class="modal fade" id="voidModal" tabindex="-1" role="dialog" th:if="${actions.voidItem()}">
         <div class="modal-dialog" role="document"><div class="modal-content">
-            <form method="post" action="#">
+            <form method="post" th:action="@{/restaurant/tables/{t}/items/void(t=${table.id()})}">   <!-- placeholder: only here so Thymeleaf adds the hidden _csrf field; restaurant.js sets the real action per item -->
                 <div class="modal-header"><h5 class="modal-title"><span th:text="#{restaurant.void}">Void item</span>: <span id="void-name"></span></h5>
                     <button type="button" class="close" data-dismiss="modal">&times;</button></div>
                 <div class="modal-body">

@@ -248,6 +248,7 @@ class StaffPageController {
         model.addAttribute("member", s);
         model.addAttribute("self", self);
         model.addAttribute("canTouch", canTouch);                 // false: yourself, or someone with privileges you lack
+        model.addAttribute("canEditProfile", uiUser.has(AuthPermissions.Code.STAFF_MANAGE) && (self || canTouch));
         model.addAttribute("canManage", uiUser.has(AuthPermissions.Code.STAFF_MANAGE));
         model.addAttribute("canReset", uiUser.has(AuthPermissions.Code.STAFF_PASSWORD_RESET));
         model.addAttribute("branches", activeBranches(me));

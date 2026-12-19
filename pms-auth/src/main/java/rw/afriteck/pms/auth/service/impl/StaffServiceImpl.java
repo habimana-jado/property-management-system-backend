@@ -102,6 +102,11 @@ public class StaffServiceImpl implements StaffService {
         Staff staff = findStaffOrThrow(staffId);
         branchAccess.requireAccessTo(staff.getHotelBranchId());           // may not edit staff of another branch ...
         branchAccess.requireAccessTo(request.hotelBranchId());            // ... nor move staff to one (null = hotel-wide only)
+        Authentication current = SecurityContextHolder.getContext().getAuthentication();
+        if (current != null && current.getPrincipal() instanceof StaffPrincipal me && me.staffId().equals(staffId)
+                && !Objects.equals(staff.getHotelBranchId(), request.hotelBranchId())) {
+            throw new BusinessRuleViolationException("SELF_BRANCH_CHANGE", "You cannot change your own branch");
+        }
 
         staff.setFirstName(request.firstName());
         staff.setLastName(request.lastName());
