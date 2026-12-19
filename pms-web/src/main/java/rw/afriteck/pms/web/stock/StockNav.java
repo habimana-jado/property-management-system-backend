@@ -25,11 +25,15 @@ class StockNav implements NavContributor {
                                 Code.ADJUSTMENT_POST, Code.CONSUMPTION_POST),
                         NavItemDef.of("stockDocuments", "zmdi zmdi-assignment", "/stock/documents", Code.HISTORY_VIEW)
                                 .withPrefixes("/stock/documents"),
-                        NavItemDef.of("stockMovements", "zmdi zmdi-time-restore", "/stock/movements", Code.HISTORY_VIEW))),
+                        NavItemDef.of("stockMovements", "zmdi zmdi-time-restore", "/stock/movements", Code.HISTORY_VIEW),
+                        NavItemDef.of("stockStocktakes", "zmdi zmdi-assignment-check", "/stock/stocktakes",
+                                Code.HISTORY_VIEW, Code.STOCKTAKE_COUNT, Code.STOCKTAKE_APPROVE).withPrefixes("/stock/stocktakes"))),
                 new NavSectionDef("nav.section.stockCatalog", List.of(
                         NavItemDef.of("stockItems", "zmdi zmdi-storage", "/stock/items", Code.CATALOG_VIEW, Code.CATALOG_MANAGE),
-                        NavItemDef.of("stockCategories", "zmdi zmdi-label", "/stock/categories", Code.CATALOG_VIEW, Code.CATALOG_MANAGE))),
+                        NavItemDef.of("stockCategories", "zmdi zmdi-label", "/stock/categories", Code.CATALOG_VIEW, Code.CATALOG_MANAGE),
+                        NavItemDef.of("stockRecipes", "zmdi zmdi-receipt", "/stock/recipes", Code.CATALOG_VIEW, Code.RECIPE_MANAGE))),
                 new NavSectionDef("nav.section.stockSetup", List.of(
-                        NavItemDef.of("stockStores", "zmdi zmdi-store", "/stock/stores", Code.VIEW, Code.STORE_MANAGE))));
+                        NavItemDef.of("stockStores", "zmdi zmdi-store", "/stock/stores", Code.VIEW, Code.STORE_MANAGE),
+                        NavItemDef.of("stockAssignments", "zmdi zmdi-link", "/stock/assignments", Code.VIEW, Code.STORE_MANAGE))));
     }
 }

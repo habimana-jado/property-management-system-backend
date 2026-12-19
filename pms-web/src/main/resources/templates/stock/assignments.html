@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockAssignments')}">
+<head><title th:text="#{stock.assign.title}">Store assignments</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div th:replace="~{stock/fragments :: branchPicker('/stock/assignments')}"></div>
+            <th:block th:replace="~{stock/fragments :: branchNotice}"></th:block>
+            <div class="card" th:if="${branchBound}">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{stock.assign.title}">Store assignments</div>
+                    <p class="pms-muted" th:text="#{stock.assign.hint}">hint</p>
+                    <hr>
+                    <p class="pms-muted" th:if="${rows.isEmpty()}" th:text="#{stock.assign.noRestaurants}">No restaurants in this branch.</p>
+                    <div class="mb-4" th:each="o : ${rows}">
+                        <div class="d-flex align-items-center">
+                            <h6 class="mb-0" th:text="${o.restaurant().restaurantName()}">Restaurant</h6>
+                            <span class="badge badge-danger ml-2" th:if="${o.restaurant().status().name() != 'ACTIVE'}" th:text="#{common.inactive}">Inactive</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover mt-2">
+                                <tbody>
+                                <tr th:each="a : ${o.assignments()}">
+                                    <td th:text="${a.storeName()}">Kitchen</td>
+                                    <td><span class="badge badge-success" th:if="${a.defaultStore()}" th:text="#{stock.assign.default}">Default</span></td>
+                                    <td class="text-right text-nowrap" th:if="${canManage}">
+                                        <form class="d-inline" method="post" th:unless="${a.defaultStore()}" th:action="@{/stock/assignments/{id}/default(id=${a.id()})}">
+                                            <button type="submit" class="btn btn-sm btn-light" th:text="#{stock.assign.makeDefault}">Make default</button>
+                                        </form>
+                                        <form class="d-inline" method="post" th:action="@{/stock/assignments/{id}/unassign(id=${a.id()})}"
+                                              onsubmit="return confirm(this.dataset.confirm)" th:attr="data-confirm=#{stock.assign.confirm.remove}">
+                                            <button type="submit" class="btn btn-sm btn-danger" th:title="#{stock.packaging.remove}"><i class="zmdi zmdi-delete"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                <tr th:if="${o.assignments().isEmpty()}">
+                                    <td class="text-warning" th:text="#{stock.assign.none}">No store assigned: its sales do not deduct stock.</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <form class="form-inline" method="post" th:if="${canManage}" th:action="@{/stock/assignments}">
+                            <input type="hidden" name="restaurantId" th:value="${o.restaurant().id()}">
+                            <select name="storeId" class="form-control mr-2 mb-2" required>
+                                <option value="" th:text="#{stock.doc.chooseStore}">Choose a store</option>
+                                <option th:each="s : ${stores}" th:value="${s.id()}" th:text="${s.name()}">Kitchen</option>
+                            </select>
+                            <div class="icheck-material-white mr-3 mb-2">
+                                <input type="checkbox" th:id="|default-${o.restaurant().id()}|" name="makeDefault" value="true"/>
+                                <label th:for="|default-${o.restaurant().id()}|" th:text="#{stock.assign.asDefault}">Make default</label>
+                            </div>
+                            <button type="submit" class="btn btn-light mb-2" th:text="#{stock.assign.add}">Assign store</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

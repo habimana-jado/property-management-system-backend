@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockStocktakes')}">
+<head><title th:text="#{stock.take.title}">Stocktake</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0">
+                            <span th:text="#{stock.take.title1}">Stocktake</span> -
+                            <span th:text="${take.storeName()}">Main</span>
+                            <span class="badge badge-info ml-2" th:text="#{${'stock.takeStatus.' + take.status()}}">Counting</span>
+                        </div>
+                        <a class="btn btn-light px-4" th:href="@{/stock/stocktakes}" th:text="#{stock.back}">Back</a>
+                    </div>
+                    <p class="pms-muted mt-2">
+                        <span th:text="#{stock.col.date}">Started</span>: <span th:text="${@stockFmt.dateTime(take.startedAt())}">-</span>
+                        <th:block th:if="${take.approvedAt() != null}"> &middot; <span th:text="#{stock.take.approvedAt}">Approved</span>: <span th:text="${@stockFmt.dateTime(take.approvedAt())}">-</span></th:block>
+                        <th:block th:if="${take.adjustmentDocumentId() != null and canHistory}"> &middot;
+                            <a th:href="@{/stock/documents/{id}(id=${take.adjustmentDocumentId()})}" th:text="#{stock.take.adjustmentDoc}">Adjustment document</a></th:block>
+                    </p>
+                    <div class="alert alert-info" th:if="${counting}" th:text="#{stock.take.blindHint}">Count what is on the shelves; expected quantities appear after you submit.</div>
+
+                    <!-- count entry -->
+                    <form method="post" th:if="${counting and canCount}" th:action="@{/stock/stocktakes/{id}/counts(id=${take.id()})}">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                <tr>
+                                    <th scope="col" th:text="#{stock.col.code}">Code</th>
+                                    <th scope="col" th:text="#{stock.item.title}">Item</th>
+                                    <th scope="col" th:text="#{stock.take.counted}">Counted</th>
+                                    <th scope="col" th:text="#{stock.item.unit}">Unit</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="l : ${take.lines()}">
+                                    <td th:text="${l.itemCode()}">COLA</td>
+                                    <td class="font-weight-bold" th:text="${l.itemName()}">Cola</td>
+                                    <td style="max-width:12rem"><input type="number" step="any" min="0" class="form-control" autocomplete="off"
+                                               th:name="${'c.' + l.itemId()}"
+                                               th:value="${l.countedQuantity() != null} ? ${l.countedQuantity().stripTrailingZeros().toPlainString()} : ''"
+                                               onkeydown="if(event.key==='Enter'){event.preventDefault();var n=this.closest('tr').nextElementSibling;if(n){var i=n.querySelector('input');if(i)i.focus();}}"></td>
+                                    <td th:text="${l.baseUnitCode()}">PCS</td>
+                                </tr>
+                                <tr th:if="${take.lines().isEmpty()}">
+                                    <td colspan="4" class="text-center pms-muted" th:text="#{stock.take.noLines}">This store holds no stock yet. Add an item below.</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="form-row mt-2">
+                            <div class="col-md-5 mb-2">
+                                <select name="extraItemId" class="form-control">
+                                    <option value="" th:text="#{stock.take.otherItem}">Another item (not listed)</option>
+                                    <option th:each="i : ${extraItems}" th:value="${i.id()}" th:text="${i.label()}">COLA - Cola</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2"><input type="number" step="any" min="0" name="extraQty" class="form-control" th:placeholder="#{stock.take.counted}"></div>
+                        </div>
+                        <button type="submit" class="btn btn-light px-4" th:text="#{stock.take.saveCounts}">Save counts</button>
+                    </form>
+
+                    <!-- read-only result -->
+                    <div class="table-responsive" th:unless="${counting and canCount}">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{stock.col.code}">Code</th>
+                                <th scope="col" th:text="#{stock.item.title}">Item</th>
+                                <th scope="col" class="text-right" th:if="${!counting}" th:text="#{stock.take.expected}">Expected</th>
+                                <th scope="col" class="text-right" th:text="#{stock.take.counted}">Counted</th>
+                                <th scope="col" class="text-right" th:if="${!counting}" th:text="#{stock.take.variance}">Variance</th>
+                                <th scope="col" th:text="#{stock.item.unit}">Unit</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="l : ${take.lines()}">
+                                <td th:text="${l.itemCode()}">COLA</td>
+                                <td class="font-weight-bold" th:text="${l.itemName()}">Cola</td>
+                                <td class="text-right" th:if="${!counting}" th:text="${l.expectedQuantity().stripTrailingZeros().toPlainString()}">10</td>
+                                <td class="text-right" th:text="${l.countedQuantity() != null} ? ${l.countedQuantity().stripTrailingZeros().toPlainString()} : '-'">9</td>
+                                <td class="text-right" th:if="${!counting}"
+                                    th:classappend="${l.variance() != null and l.variance().signum() != 0} ? (${l.variance().signum() < 0} ? 'text-danger' : 'text-success')"
+                                    th:text="${l.variance() != null} ? ((${l.variance().signum() > 0} ? '+' : '') + ${l.variance().stripTrailingZeros().toPlainString()}) : '-'">-1</td>
+                                <td th:text="${l.baseUnitCode()}">PCS</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-3">
+                        <form class="d-inline" method="post" th:if="${counting and canCount}" th:action="@{/stock/stocktakes/{id}/submit(id=${take.id()})}"
+                              onsubmit="return confirm(this.dataset.confirm)" th:attr="data-confirm=#{stock.take.confirm.submit}">
+                            <button type="submit" class="btn pms-btn-solid px-4" th:text="#{stock.take.submit}">Submit for approval</button>
+                        </form>
+                        <form class="d-inline" method="post" th:if="${take.status().name() == 'SUBMITTED' and canApprove}" th:action="@{/stock/stocktakes/{id}/approve(id=${take.id()})}"
+                              onsubmit="return confirm(this.dataset.confirm)" th:attr="data-confirm=#{stock.take.confirm.approve}">
+                            <button type="submit" class="btn btn-success px-4" th:text="#{stock.take.approve}">Approve and adjust stock</button>
+                        </form>
+                        <form class="d-inline" method="post" th:if="${(take.status().name() == 'COUNTING' or take.status().name() == 'SUBMITTED') and canCount}"
+                              th:action="@{/stock/stocktakes/{id}/cancel(id=${take.id()})}"
+                              onsubmit="return confirm(this.dataset.confirm)" th:attr="data-confirm=#{stock.take.confirm.cancel}">
+                            <button type="submit" class="btn btn-danger px-4 ml-2" th:text="#{stock.take.cancel}">Cancel stocktake</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

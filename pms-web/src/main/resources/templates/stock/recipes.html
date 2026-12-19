@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockRecipes')}">
+<head><title th:text="#{stock.recipe.title}">Recipes</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{stock.recipe.title}">Recipes</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}" th:href="@{/stock/recipes/new}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{stock.recipe.new}">New recipe</span></a>
+                    </div>
+                    <hr>
+                    <form method="get" th:action="@{/stock/recipes}" class="mb-3">
+                        <div class="form-row">
+                            <div class="col-md-5 mb-2"><input type="search" name="q" class="form-control" th:value="${q}" autocomplete="off" th:placeholder="#{stock.recipe.search}"></div>
+                            <div class="col-md-3 mb-2 d-flex align-items-center">
+                                <div class="icheck-material-white">
+                                    <input type="checkbox" id="showInactive" name="showInactive" value="true" th:checked="${showInactive}" onchange="this.form.submit()"/>
+                                    <label for="showInactive" th:text="#{stock.item.showInactive}">Show inactive</label>
+                                </div>
+                            </div>
+                            <div class="col-md-1 mb-2"><button type="submit" class="btn btn-light btn-block" th:title="#{setup.menu.searchBtn}"><i class="icon-magnifier"></i></button></div>
+                        </div>
+                    </form>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{setup.col.name}">Name</th>
+                                <th scope="col" th:text="#{setup.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <th:block th:each="r : ${page.content()}"><tr th:replace="~{::row}"></tr></th:block>
+                            <tr th:if="${page.content().isEmpty()}">
+                                <td colspan="3" class="text-center pms-muted" th:text="#{stock.recipe.none}">No recipes yet</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div th:replace="~{stock/fragments :: pager(${page})}"></div>
+                    <small class="pms-muted" th:text="#{stock.recipe.hint}">Link a recipe to a menu item on the menu item form.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- one row; also returned alone after activate / deactivate (variables "r", "canManage") -->
+<tr th:fragment="row" th:id="|recipe-${r.id()}|">
+    <td class="font-weight-bold" th:text="${r.name()}">Chicken meal</td>
+    <td>
+        <span class="badge badge-success" th:if="${r.active()}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${r.active()}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <a class="btn btn-sm btn-light" th:href="@{/stock/recipes/{id}/edit(id=${r.id()})}" th:title="${canManage} ? #{common.edit} : #{stock.item.view}">
+            <i class="zmdi" th:classappend="${canManage} ? 'zmdi-edit' : 'zmdi-eye'"></i></a>
+        <th:block th:if="${canManage}">
+            <form class="d-inline" method="post" th:if="${r.active()}" th:action="@{/stock/recipes/{id}/deactivate(id=${r.id()})}"
+                  th:hx-post="@{/stock/recipes/{id}/deactivate(id=${r.id()})}" th:hx-confirm="#{stock.recipe.confirm.deactivate}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-danger" th:title="#{setup.deactivate}"><i class="zmdi zmdi-block"></i></button>
+            </form>
+            <form class="d-inline" method="post" th:unless="${r.active()}" th:action="@{/stock/recipes/{id}/activate(id=${r.id()})}"
+                  th:hx-post="@{/stock/recipes/{id}/activate(id=${r.id()})}" hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-success" th:title="#{setup.activate}"><i class="zmdi zmdi-check"></i></button>
+            </form>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>

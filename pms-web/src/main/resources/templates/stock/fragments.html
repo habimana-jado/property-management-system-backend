@@ -36,5 +36,48 @@
             <a class="page-link" th:href="${@uiLinks.page(page.page() + 1)}">&raquo;</a></li>
     </ul>
 </div>
+
+<!-- Line entry (item search, item, quantity, unit, staged list) for stock-lines.js. Needs "items" and "rows". Inputs have no name on purpose. -->
+<div th:fragment="lineEntry(signed)" id="stockLines"
+     th:attr="data-signed=${signed},data-msg-item=#{stock.lines.pickItem},data-msg-qty=#{stock.lines.pickQty},data-msg-qty-signed=#{stock.lines.pickQtySigned}">
+    <label th:text="#{stock.lines.title}">Lines</label>
+    <div class="form-row">
+        <div class="col-md-3 mb-2"><input type="search" id="lineSearch" class="form-control" autocomplete="off" th:placeholder="#{stock.lines.search}"></div>
+        <div class="col-md-4 mb-2">
+            <select id="lineItem" class="form-control">
+                <option value="" th:text="#{stock.lines.chooseItem}">Choose an item</option>
+                <option th:each="i : ${items}" th:value="${i.id()}" th:text="${i.label()}" th:attr="data-units=${i.units()}">COLA - Cola</option>
+            </select>
+        </div>
+        <div class="col-md-2 mb-2"><input type="number" step="any" id="lineQty" class="form-control" th:placeholder="#{stock.lines.qty}"></div>
+        <div class="col-md-2 mb-2"><select id="lineUnit" class="form-control"></select></div>
+        <div class="col-md-1 mb-2"><button type="button" id="lineAdd" class="btn btn-light btn-block" th:title="#{stock.lines.add}"><i class="zmdi zmdi-plus"></i></button></div>
+    </div>
+    <small class="text-warning" th:if="${items.isEmpty()}" th:text="#{stock.lines.noItems}">No active items yet.</small>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover">
+            <thead>
+            <tr>
+                <th scope="col" th:text="#{stock.item.title}">Item</th>
+                <th scope="col" class="text-right" th:text="#{stock.lines.qty}">Quantity</th>
+                <th scope="col"></th>
+            </tr>
+            </thead>
+            <tbody id="lineRows">
+            <tr th:each="r : ${rows}">
+                <td th:text="${r.itemLabel()}">COLA - Cola</td>
+                <td class="text-right" th:text="|${r.quantity().stripTrailingZeros().toPlainString()} ${r.unitCode()}|">2 CRATE</td>
+                <td class="text-right">
+                    <button type="button" class="btn btn-sm btn-danger" data-remove th:title="#{stock.packaging.remove}"><i class="zmdi zmdi-delete"></i></button>
+                    <input type="hidden" data-f="itemId" th:value="${r.itemId()}">
+                    <input type="hidden" data-f="quantity" th:value="${r.quantity().toPlainString()}">
+                    <input type="hidden" data-f="unitId" th:value="${r.unitId()}">
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="pms-muted" id="lineEmpty" th:text="#{stock.lines.none}">No lines yet.</p>
+</div>
 </body>
 </html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockStocktakes')}">
+<head><title th:text="#{stock.take.title}">Stocktakes</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div th:replace="~{stock/fragments :: branchPicker('/stock/stocktakes')}"></div>
+            <th:block th:replace="~{stock/fragments :: branchNotice}"></th:block>
+            <div class="card" th:if="${branchBound}">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{stock.take.title}">Stocktakes</div>
+                    <hr>
+                    <form method="post" th:if="${canCount}" th:action="@{/stock/stocktakes/start}" class="form-inline mb-3">
+                        <select name="storeId" class="form-control mr-2" required>
+                            <option value="" th:text="#{stock.doc.chooseStore}">Choose a store</option>
+                            <option th:each="s : ${stores}" th:if="${s.active()}" th:value="${s.id()}" th:text="${s.name()}">Main</option>
+                        </select>
+                        <button type="submit" class="btn pms-btn-solid px-4" th:text="#{stock.take.start}">Start stocktake</button>
+                    </form>
+                    <form method="get" th:action="@{/stock/stocktakes}" class="mb-3">
+                        <div class="form-row">
+                            <div class="col-md-3 mb-2">
+                                <select name="storeId" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{stock.allStores}">All stores</option>
+                                    <option th:each="s : ${stores}" th:value="${s.id()}" th:text="${s.name()}"
+                                            th:selected="${storeId != null and storeId == s.id()}">Main</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <select name="status" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{stock.allStatuses}">All statuses</option>
+                                    <option th:each="t : ${statuses}" th:value="${t}" th:text="#{${'stock.takeStatus.' + t}}"
+                                            th:selected="${status != null and status == t}">Counting</option>
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{stock.col.date}">Started</th>
+                                <th scope="col" th:text="#{stock.col.store}">Store</th>
+                                <th scope="col" th:text="#{setup.col.status}">Status</th>
+                                <th scope="col" th:text="#{stock.take.approvedAt}">Approved</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="t : ${page.content()}">
+                                <td th:text="${@stockFmt.dateTime(t.startedAt())}">-</td>
+                                <td class="font-weight-bold" th:text="${t.storeName()}">Main</td>
+                                <td th:text="#{${'stock.takeStatus.' + t.status()}}">Counting</td>
+                                <td th:text="${@stockFmt.dateTime(t.approvedAt())}">-</td>
+                                <td class="text-right"><a class="btn btn-sm btn-light" th:href="@{/stock/stocktakes/{id}(id=${t.id()})}" th:title="#{stock.item.view}"><i class="zmdi zmdi-eye"></i></a></td>
+                            </tr>
+                            <tr th:if="${page.content().isEmpty()}">
+                                <td colspan="5" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div th:replace="~{stock/fragments :: pager(${page})}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>
