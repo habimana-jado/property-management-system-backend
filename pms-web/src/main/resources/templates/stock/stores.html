@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockStores')}">
+<head><title th:text="#{stock.store.title}">Stores</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="alert alert-info" th:unless="${branchBound}" th:text="#{stock.needsBranch}">Sign in with a branch account.</div>
+            <div class="card" th:if="${branchBound}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{stock.store.title}">Stores</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}" th:href="@{/stock/stores/new}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{stock.store.new}">New store</span></a>
+                    </div>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{stock.col.code}">Code</th>
+                                <th scope="col" th:text="#{setup.col.name}">Name</th>
+                                <th scope="col" th:text="#{stock.store.type}">Type</th>
+                                <th scope="col" th:text="#{setup.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <th:block th:each="s : ${stores}"><tr th:replace="~{::row}"></tr></th:block>
+                            <tr th:if="${stores.isEmpty()}">
+                                <td colspan="5" class="text-center pms-muted" th:text="#{stock.store.none}">No store yet</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="pms-muted" th:text="#{stock.store.hint}">Create the main store first.</small>
+                </div>
+            </div>
+
+            <div class="card" th:if="${branchBound and settings != null}">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{stock.settings.title}">Branch stock settings</div>
+                    <hr>
+                    <form method="post" th:action="@{/stock/stores/settings}">
+                        <div class="icheck-material-white mb-2">
+                            <input type="checkbox" id="allowNegativeStock" name="allowNegativeStock" value="true"
+                                   th:checked="${settings.allowNegativeStock()}" th:disabled="${!canSettings}"/>
+                            <label for="allowNegativeStock" th:text="#{stock.settings.negative}">Allow sales below zero stock</label>
+                        </div>
+                        <small class="form-text pms-muted mb-3" th:text="#{stock.settings.negative.hint}">hint</small>
+                        <button type="submit" class="btn btn-light px-5" th:if="${canSettings}" th:text="#{common.save}">Save</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- one row; also returned alone after activate / deactivate (variables "s", "canManage") -->
+<tr th:fragment="row" th:id="|store-${s.id()}|">
+    <td th:text="${s.code()}">MAIN</td>
+    <td class="font-weight-bold" th:text="${s.name()}">Main store</td>
+    <td th:text="#{|stock.storeType.${s.storeType()}|}">Main</td>
+    <td>
+        <span class="badge badge-success" th:if="${s.active()}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${s.active()}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <th:block th:if="${canManage}">
+            <a class="btn btn-sm btn-light" th:href="@{/stock/stores/{id}/edit(id=${s.id()})}" th:title="#{common.edit}"><i class="zmdi zmdi-edit"></i></a>
+            <th:block th:if="${s.storeType().name() != 'MAIN'}">
+                <form class="d-inline" method="post" th:if="${s.active()}" th:action="@{/stock/stores/{id}/deactivate(id=${s.id()})}"
+                      th:hx-post="@{/stock/stores/{id}/deactivate(id=${s.id()})}" th:hx-confirm="#{stock.store.confirm.deactivate}"
+                      hx-target="closest tr" hx-swap="outerHTML">
+                    <button type="submit" class="btn btn-sm btn-danger" th:title="#{setup.deactivate}"><i class="zmdi zmdi-block"></i></button>
+                </form>
+                <form class="d-inline" method="post" th:unless="${s.active()}" th:action="@{/stock/stores/{id}/activate(id=${s.id()})}"
+                      th:hx-post="@{/stock/stores/{id}/activate(id=${s.id()})}" hx-target="closest tr" hx-swap="outerHTML">
+                    <button type="submit" class="btn btn-sm btn-success" th:title="#{setup.activate}"><i class="zmdi zmdi-check"></i></button>
+                </form>
+            </th:block>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>

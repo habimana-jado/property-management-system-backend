@@ -12,7 +12,7 @@ spring:
   flyway:
     enabled: true
   messages:
-    basename: i18n/common,i18n/hotel,i18n/restaurant,i18n/setup,i18n/staff
+    basename: i18n/common,i18n/hotel,i18n/restaurant,i18n/setup,i18n/staff,i18n/stock
   profiles:
     active: local
   servlet:

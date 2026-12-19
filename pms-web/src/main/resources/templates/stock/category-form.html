@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockCategories')}">
+<head><title th:text="${editing} ? #{stock.category.edit} : #{stock.category.new}">Category</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="${editing} ? #{stock.category.edit} : #{stock.category.new}">Category</div>
+                    <hr>
+                    <form th:action="${editing} ? @{/stock/categories/{id}(id=${category.id()})} : @{/stock/categories}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                        </div>
+                        <div class="form-group">
+                            <label for="code"><span th:text="#{stock.col.code}">Code</span><span class="text-warning" th:unless="${editing}"> *</span></label>
+                            <input type="text" class="form-control" th:field="*{code}" th:errorclass="is-invalid" th:readonly="${editing}" autocomplete="off">
+                            <small class="form-text pms-muted" th:text="${editing} ? #{stock.code.fixed} : #{stock.code.hint}">hint</small>
+                            <div class="invalid-feedback" th:errors="*{code}">error</div>
+                        </div>
+                        <div th:replace="~{fragments/form-fields :: input('name', 'setup.col.name', 'text', true, 'off')}"></div>
+                        <div class="form-group">
+                            <label for="parentId" th:text="#{stock.category.parent}">Parent</label>
+                            <select class="form-control" th:field="*{parentId}">
+                                <option value="" th:text="#{stock.category.noParent}">No parent</option>
+                                <option th:each="p : ${parents}" th:value="${p.id()}" th:text="${p.name()}">Drinks</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-light px-5" th:text="#{common.save}">Save</button>
+                            <a class="btn btn-light px-4 ml-2" th:href="@{/stock/categories}" th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

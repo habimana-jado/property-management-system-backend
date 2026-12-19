@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockItems')}">
+<head><title th:text="${editing} ? #{stock.item.edit} : #{stock.item.new}">Item</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="${editing} ? #{stock.item.edit} : #{stock.item.new}">Item</div>
+                    <hr>
+                    <form th:action="${editing} ? @{/stock/items/{id}(id=${item.id()})} : @{/stock/items}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                        </div>
+                        <div class="form-group">
+                            <label for="code"><span th:text="#{stock.col.code}">Code</span><span class="text-warning" th:unless="${editing}"> *</span></label>
+                            <input type="text" class="form-control" th:field="*{code}" th:errorclass="is-invalid" th:readonly="${editing}" autocomplete="off">
+                            <small class="form-text pms-muted" th:text="${editing} ? #{stock.code.fixed} : #{stock.code.hint}">hint</small>
+                            <div class="invalid-feedback" th:errors="*{code}">error</div>
+                        </div>
+                        <div th:replace="~{fragments/form-fields :: input('name', 'setup.col.name', 'text', true, 'off')}"></div>
+                        <div class="form-group">
+                            <label for="description" th:text="#{stock.item.description}">Description</label>
+                            <textarea class="form-control" rows="2" th:field="*{description}" th:errorclass="is-invalid"></textarea>
+                            <div class="invalid-feedback" th:errors="*{description}">error</div>
+                        </div>
+                        <div class="form-group">
+                            <label for="categoryId"><span th:text="#{stock.item.category}">Category</span><span class="text-warning"> *</span></label>
+                            <select class="form-control" th:field="*{categoryId}" th:errorclass="is-invalid">
+                                <option value="" th:text="#{stock.item.chooseCategory}">Choose a category</option>
+                                <option th:each="c : ${categories}" th:value="${c.id()}" th:text="${c.name()}">Drinks</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{categoryId}">error</div>
+                        </div>
+                        <div class="form-group">
+                            <label for="baseUnitId"><span th:text="#{stock.item.unit}">Unit</span><span class="text-warning"> *</span></label>
+                            <select class="form-control" th:field="*{baseUnitId}" th:errorclass="is-invalid">
+                                <option value="" th:text="#{stock.item.chooseUnit}">Choose a unit</option>
+                                <option th:each="u : ${units}" th:value="${u.id()}" th:text="|${u.code()} - ${u.name()}|">PCS - Piece</option>
+                            </select>
+                            <small class="form-text pms-muted" th:text="#{stock.item.unit.hint}">Quantities are kept in this unit.</small>
+                            <div class="invalid-feedback" th:errors="*{baseUnitId}">error</div>
+                        </div>
+                        <div th:replace="~{fragments/form-fields :: enumSelect('itemType', 'stock.item.type', ${types}, 'stock.itemType.')}"></div>
+                        <small class="form-text pms-muted mb-3" th:text="#{stock.item.type.hint}">Sellable...</small>
+                        <div th:replace="~{fragments/form-fields :: input('reorderLevel', 'stock.item.reorder', 'number', false, 'off')}"></div>
+                        <small class="form-text pms-muted mb-3" th:text="#{stock.item.reorder.hint}">Low-stock alerts start below this quantity.</small>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-light px-5" th:if="${!editing or canManage}" th:text="#{common.save}">Save</button>
+                            <a class="btn btn-light px-4 ml-2" th:href="@{/stock/items}" th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6" th:if="${editing}">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{stock.packaging.title}">Packaging</div>
+                    <p class="pms-muted" th:text="#{stock.packaging.hint(${item.baseUnitCode()})}">A crate holds 24 PCS.</p>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{stock.packaging.unit}">Unit</th>
+                                <th scope="col" class="text-right" th:text="#{stock.packaging.quantity(${item.baseUnitCode()})}">Quantity</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${item.packagings()}">
+                                <td th:text="${p.unitCode()}">CRATE</td>
+                                <td class="text-right" th:text="${p.quantityInBaseUnit().stripTrailingZeros().toPlainString()}">24</td>
+                                <td class="text-right">
+                                    <form class="d-inline" method="post" th:if="${canManage}"
+                                          th:action="@{/stock/items/{id}/packagings/{unitId}/remove(id=${item.id()},unitId=${p.unitId()})}"
+                                          onsubmit="return confirm(this.dataset.confirm)" th:attr="data-confirm=#{stock.packaging.confirm.remove}">
+                                        <button type="submit" class="btn btn-sm btn-danger" th:title="#{stock.packaging.remove}"><i class="zmdi zmdi-delete"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr th:if="${item.packagings().isEmpty()}">
+                                <td colspan="3" class="text-center pms-muted" th:text="#{stock.packaging.none}">No packaging yet</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <form th:if="${canManage}" th:action="@{/stock/items/{id}/packagings(id=${item.id()})}" th:object="${packagingForm}" method="post" novalidate class="mt-3">
+                        <div class="form-row">
+                            <div class="col-md-5 mb-2">
+                                <select class="form-control" th:field="*{unitId}" th:errorclass="is-invalid">
+                                    <option value="" th:text="#{stock.item.chooseUnit}">Choose a unit</option>
+                                    <option th:each="u : ${units}" th:value="${u.id()}" th:text="|${u.code()} - ${u.name()}|">CRATE</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{unitId}">error</div>
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <input type="number" step="any" min="0" class="form-control" th:field="*{quantityInBaseUnit}" th:errorclass="is-invalid"
+                                       th:placeholder="#{stock.packaging.quantity(${item.baseUnitCode()})}">
+                                <div class="invalid-feedback" th:errors="*{quantityInBaseUnit}">error</div>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <button type="submit" class="btn btn-light btn-block" th:text="#{stock.packaging.add}">Add</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

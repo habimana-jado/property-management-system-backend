@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockStores')}">
+<head><title th:text="${editing} ? #{stock.store.edit} : #{stock.store.new}">Store</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="${editing} ? #{stock.store.edit} : #{stock.store.new}">Store</div>
+                    <hr>
+                    <form th:action="${editing} ? @{/stock/stores/{id}(id=${store.id()})} : @{/stock/stores}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                        </div>
+                        <div class="form-group">
+                            <label for="code"><span th:text="#{stock.col.code}">Code</span><span class="text-warning" th:unless="${editing}"> *</span></label>
+                            <input type="text" class="form-control" th:field="*{code}" th:errorclass="is-invalid" th:readonly="${editing}" autocomplete="off">
+                            <small class="form-text pms-muted" th:text="${editing} ? #{stock.code.fixed} : #{stock.code.hint}">hint</small>
+                            <div class="invalid-feedback" th:errors="*{code}">error</div>
+                        </div>
+                        <div th:replace="~{fragments/form-fields :: input('name', 'setup.col.name', 'text', true, 'off')}"></div>
+                        <div class="form-group" th:unless="${editing}">
+                            <label for="storeType" th:text="#{stock.store.type}">Type</label>
+                            <select class="form-control" th:field="*{storeType}" th:errorclass="is-invalid">
+                                <option th:each="t : ${types}" th:value="${t}" th:text="#{|stock.storeType.${t}|}">Main</option>
+                            </select>
+                            <small class="form-text pms-muted" th:text="#{stock.store.type.hint}">hint</small>
+                            <div class="invalid-feedback" th:errors="*{storeType}">error</div>
+                        </div>
+                        <div class="form-group" th:if="${editing}">
+                            <label th:text="#{stock.store.type}">Type</label>
+                            <input type="text" class="form-control" th:value="#{|stock.storeType.${store.storeType()}|}" readonly>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-light px-5" th:text="#{common.save}">Save</button>
+                            <a class="btn btn-light px-4 ml-2" th:href="@{/stock/stores}" th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockItems')}">
+<head><title th:text="#{stock.item.title}">Stock items</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{stock.item.title}">Stock items</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}" th:href="@{/stock/items/new}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{stock.item.new}">New item</span></a>
+                    </div>
+                    <hr>
+                    <form method="get" th:action="@{/stock/items}" class="mb-3">
+                        <div class="form-row">
+                            <div class="col-md-4 mb-2">
+                                <input type="search" name="q" class="form-control" th:value="${q}" autocomplete="off" th:placeholder="#{stock.item.search}">
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <select name="categoryId" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{stock.item.allCategories}">All categories</option>
+                                    <option th:each="c : ${categories}" th:value="${c.id()}" th:text="${c.name()}"
+                                            th:selected="${categoryId != null and categoryId == c.id()}">Drinks</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <select name="type" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{stock.item.allTypes}">All types</option>
+                                    <option th:each="t : ${types}" th:value="${t}" th:text="#{|stock.itemType.${t}|}"
+                                            th:selected="${type != null and type == t}">Sellable</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2 d-flex align-items-center">
+                                <div class="icheck-material-white">
+                                    <input type="checkbox" id="showInactive" name="showInactive" value="true" th:checked="${showInactive}" onchange="this.form.submit()"/>
+                                    <label for="showInactive" th:text="#{stock.item.showInactive}">Show inactive</label>
+                                </div>
+                            </div>
+                            <div class="col-md-1 mb-2">
+                                <button type="submit" class="btn btn-light btn-block" th:title="#{setup.menu.searchBtn}"><i class="icon-magnifier"></i></button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{stock.col.code}">Code</th>
+                                <th scope="col" th:text="#{setup.col.name}">Name</th>
+                                <th scope="col" th:text="#{stock.item.category}">Category</th>
+                                <th scope="col" th:text="#{stock.item.type}">Type</th>
+                                <th scope="col" th:text="#{stock.item.unit}">Unit</th>
+                                <th scope="col" class="text-right" th:text="#{stock.item.reorder}">Reorder level</th>
+                                <th scope="col" th:text="#{setup.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <th:block th:each="i : ${page.content()}"><tr th:replace="~{::row}"></tr></th:block>
+                            <tr th:if="${page.content().isEmpty()}">
+                                <td colspan="8" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center" th:if="${page.totalElements() > 0}">
+                        <small class="pms-muted" th:utext="#{common.showing(${page.from()}, ${page.to()}, ${page.totalElements()})}">Showing</small>
+                        <ul class="pagination pagination-sm mb-0" th:if="${page.totalPages() > 1}">
+                            <li class="page-item" th:classappend="${!page.hasPrevious()} ? 'disabled'">
+                                <a class="page-link" th:href="${@uiLinks.page(page.page() - 1)}">&laquo;</a></li>
+                            <th:block th:each="n : ${page.pages()}">
+                                <li class="page-item disabled" th:if="${n == -1}"><span class="page-link">&hellip;</span></li>
+                                <li class="page-item" th:unless="${n == -1}" th:classappend="${n == page.page()} ? 'active'">
+                                    <a class="page-link" th:href="${@uiLinks.page(n)}" th:text="${n + 1}">1</a></li>
+                            </th:block>
+                            <li class="page-item" th:classappend="${!page.hasNext()} ? 'disabled'">
+                                <a class="page-link" th:href="${@uiLinks.page(page.page() + 1)}">&raquo;</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- one row; also returned alone after activate / deactivate (variables "i", "canManage") -->
+<tr th:fragment="row" th:id="|item-${i.id()}|">
+    <td th:text="${i.code()}">COLA</td>
+    <td class="font-weight-bold" th:text="${i.name()}">Cola 300ml</td>
+    <td th:text="${i.categoryName()}">Drinks</td>
+    <td th:text="#{|stock.itemType.${i.itemType()}|}">Sellable</td>
+    <td th:text="${i.baseUnitCode()}">PCS</td>
+    <td class="text-right" th:text="${i.reorderLevel() != null} ? ${#numbers.formatDecimal(i.reorderLevel(), 1, 'COMMA', 2, 'POINT')} : '-'">10.00</td>
+    <td>
+        <span class="badge badge-success" th:if="${i.active()}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${i.active()}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <a class="btn btn-sm btn-light" th:href="@{/stock/items/{id}/edit(id=${i.id()})}" th:title="${canManage} ? #{common.edit} : #{stock.item.view}">
+            <i class="zmdi" th:classappend="${canManage} ? 'zmdi-edit' : 'zmdi-eye'"></i></a>
+        <th:block th:if="${canManage}">
+            <form class="d-inline" method="post" th:if="${i.active()}" th:action="@{/stock/items/{id}/deactivate(id=${i.id()})}"
+                  th:hx-post="@{/stock/items/{id}/deactivate(id=${i.id()})}" th:hx-confirm="#{stock.item.confirm.deactivate}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-danger" th:title="#{setup.deactivate}"><i class="zmdi zmdi-block"></i></button>
+            </form>
+            <form class="d-inline" method="post" th:unless="${i.active()}" th:action="@{/stock/items/{id}/activate(id=${i.id()})}"
+                  th:hx-post="@{/stock/items/{id}/activate(id=${i.id()})}" hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-success" th:title="#{setup.activate}"><i class="zmdi zmdi-check"></i></button>
+            </form>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>

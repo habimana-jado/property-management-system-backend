@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockCategories')}">
+<head><title th:text="#{stock.category.title}">Stock categories</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{stock.category.title}">Stock categories</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}" th:href="@{/stock/categories/new}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{stock.category.new}">New category</span></a>
+                    </div>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{stock.col.code}">Code</th>
+                                <th scope="col" th:text="#{setup.col.name}">Name</th>
+                                <th scope="col" th:text="#{stock.category.parent}">Parent</th>
+                                <th scope="col" th:text="#{setup.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <th:block th:each="c : ${categories}"><tr th:replace="~{::row}"></tr></th:block>
+                            <tr th:if="${categories.isEmpty()}">
+                                <td colspan="5" class="text-center pms-muted" th:text="#{stock.category.none}">No categories yet</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="pms-muted" th:text="#{stock.category.hint}">Categories are shared by all branches.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- one row; also returned alone after activate / deactivate (variables "c", "names", "canManage") -->
+<tr th:fragment="row" th:id="|category-${c.id()}|">
+    <td th:text="${c.code()}">DRINKS</td>
+    <td class="font-weight-bold" th:text="${c.name()}">Drinks</td>
+    <td th:text="${c.parentId() != null} ? ${names.get(c.parentId())} : '-'">-</td>
+    <td>
+        <span class="badge badge-success" th:if="${c.active()}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${c.active()}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <th:block th:if="${canManage}">
+            <a class="btn btn-sm btn-light" th:href="@{/stock/categories/{id}/edit(id=${c.id()})}" th:title="#{common.edit}"><i class="zmdi zmdi-edit"></i></a>
+            <form class="d-inline" method="post" th:if="${c.active()}" th:action="@{/stock/categories/{id}/deactivate(id=${c.id()})}"
+                  th:hx-post="@{/stock/categories/{id}/deactivate(id=${c.id()})}" th:hx-confirm="#{stock.category.confirm.deactivate}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-danger" th:title="#{setup.deactivate}"><i class="zmdi zmdi-block"></i></button>
+            </form>
+            <form class="d-inline" method="post" th:unless="${c.active()}" th:action="@{/stock/categories/{id}/activate(id=${c.id()})}"
+                  th:hx-post="@{/stock/categories/{id}/activate(id=${c.id()})}" hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-success" th:title="#{setup.activate}"><i class="zmdi zmdi-check"></i></button>
+            </form>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>
