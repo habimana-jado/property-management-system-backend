@@ -9,6 +9,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import rw.afriteck.pms.common.exception.BusinessException;
+import rw.afriteck.pms.pos.dtos.POSTerminalResponse;
+import rw.afriteck.pms.pos.service.POSTerminalService;
 import rw.afriteck.pms.restaurant.dtos.RestaurantResponse;
 import rw.afriteck.pms.restaurant.service.RestaurantService;
 import rw.afriteck.pms.stock.api.StructureSetupApi;
@@ -24,8 +26,8 @@ import rw.afriteck.pms.web.support.UiUser;
 import java.util.*;
 
 /**
- * Which store serves which restaurant. A restaurant's DEFAULT store is the one its sales take stock from,
- * so a restaurant without an assignment deducts nothing. (POS terminals are not covered here yet.)
+ * Which store serves which outlet (a restaurant or a POS terminal). An outlet's DEFAULT store is the one its sales
+ * take stock from, so an outlet without an assignment cannot sell stock-tracked items.
  */
 @Controller
 @RequestMapping("/stock/assignments")
@@ -34,6 +36,7 @@ class StockAssignmentController {
 
     private final StructureSetupApi structure;
     private final RestaurantService restaurants;
+    private final POSTerminalService terminals;
     private final UiUser uiUser;
 
     @GetMapping
@@ -43,10 +46,7 @@ class StockAssignmentController {
         model.addAttribute("branchBound", scope.hasBranch());
         if (scope.hasBranch()) {
             List<StoreView> stores = structure.stores(false).stream().filter(s -> s.storeType() != EStoreType.DAMAGED).toList();
-            List<OutletRow> rows = restaurantsOf(scope).stream()
-                    .map(r -> new OutletRow(r, structure.assignmentsForOutlet(EOutletType.RESTAURANT, r.id()).stream()
-                            .filter(AssignmentView::active).toList()))
-                    .toList();
+            List<OutletRow> rows = outletsOf(scope);
             model.addAttribute("rows", rows);
             model.addAttribute("stores", stores);
         }
@@ -56,13 +56,15 @@ class StockAssignmentController {
 
     @PostMapping
     @PreAuthorize(StockPermissions.Has.STORE_MANAGE)
-    String assign(@RequestAttribute(StockScopeInterceptor.ATTR) StockScope scope, @RequestParam UUID restaurantId,
-                  @RequestParam UUID storeId, @RequestParam(defaultValue = "false") boolean makeDefault, RedirectAttributes redirect) {
-        if (restaurantsOf(scope).stream().noneMatch(r -> r.id().equals(restaurantId))) {      // only restaurants of the selected branch
-            redirect.addFlashAttribute("flash", Flash.errorText("Restaurant not found"));
+    String assign(@RequestAttribute(StockScopeInterceptor.ATTR) StockScope scope, @RequestParam EOutletType outletType,
+                  @RequestParam UUID outletId, @RequestParam UUID storeId,
+                  @RequestParam(defaultValue = "false") boolean makeDefault, RedirectAttributes redirect) {
+        boolean inBranch = outletsOf(scope).stream().anyMatch(o -> o.outletType() == outletType && o.id().equals(outletId));
+        if (!inBranch) {                                                  // only outlets of the selected branch
+            redirect.addFlashAttribute("flash", Flash.errorText("Outlet not found"));
             return "redirect:/stock/assignments";
         }
-        return run(redirect, () -> structure.assign(new AssignmentCommand(storeId, EOutletType.RESTAURANT, restaurantId, makeDefault)),
+        return run(redirect, () -> structure.assign(new AssignmentCommand(storeId, outletType, outletId, makeDefault)),
                 "stock.assign.done");
     }
 
@@ -88,8 +90,21 @@ class StockAssignmentController {
         return "redirect:/stock/assignments";
     }
 
-    private List<RestaurantResponse> restaurantsOf(StockScope scope) {
-        return restaurants.findByHotelBranchId(scope.branch().id(), PageRequest.of(0, 100, Sort.by("restaurantName"))).getContent()
-                .stream().sorted(Comparator.comparing(RestaurantResponse::restaurantName, String.CASE_INSENSITIVE_ORDER)).toList();
+    /** Restaurants first, then POS terminals, each with its active store assignments. */
+    private List<OutletRow> outletsOf(StockScope scope) {
+        UUID branchId = scope.branch().id();
+        List<OutletRow> rows = new ArrayList<>();
+        restaurants.findByHotelBranchId(branchId, PageRequest.of(0, 100, Sort.by("restaurantName"))).getContent().stream()
+                .sorted(Comparator.comparing(RestaurantResponse::restaurantName, String.CASE_INSENSITIVE_ORDER))
+                .forEach(r -> rows.add(row(EOutletType.RESTAURANT, r.id(), r.restaurantName(), "ACTIVE".equals(r.status().name()))));
+        terminals.findByHotelBranch(branchId).stream()
+                .sorted(Comparator.comparing(POSTerminalResponse::name, String.CASE_INSENSITIVE_ORDER))
+                .forEach(t -> rows.add(row(EOutletType.POS_TERMINAL, t.id(), t.code() + " - " + t.name(), "ACTIVE".equals(t.status().name()))));
+        return rows;
+    }
+
+    private OutletRow row(EOutletType type, UUID id, String name, boolean active) {
+        List<AssignmentView> assigned = structure.assignmentsForOutlet(type, id).stream().filter(AssignmentView::active).toList();
+        return new OutletRow(type, id, name, active, assigned);
     }
 }

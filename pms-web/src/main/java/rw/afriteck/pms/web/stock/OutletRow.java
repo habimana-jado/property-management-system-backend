@@ -1,9 +1,10 @@
 package rw.afriteck.pms.web.stock;
 
-import rw.afriteck.pms.restaurant.dtos.RestaurantResponse;
+import rw.afriteck.pms.stock.api.enums.EOutletType;
 import rw.afriteck.pms.stock.api.setup.AssignmentView;
 
 import java.util.List;
+import java.util.UUID;
 
-/** One restaurant with the stores that serve it (public so templates can call its accessors). */
-public record OutletRow(RestaurantResponse restaurant, List<AssignmentView> assignments) {}
+/** One outlet (a restaurant or a POS terminal) with the stores that serve it. Public so templates can call its accessors. */
+public record OutletRow(EOutletType outletType, UUID id, String name, boolean active, List<AssignmentView> assignments) {}

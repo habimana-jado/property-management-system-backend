@@ -13,11 +13,12 @@
                     <div class="card-title" th:text="#{stock.assign.title}">Store assignments</div>
                     <p class="pms-muted" th:text="#{stock.assign.hint}">hint</p>
                     <hr>
-                    <p class="pms-muted" th:if="${rows.isEmpty()}" th:text="#{stock.assign.noRestaurants}">No restaurants in this branch.</p>
+                    <p class="pms-muted" th:if="${rows.isEmpty()}" th:text="#{stock.assign.noOutlets}">No restaurants or POS terminals in this branch.</p>
                     <div class="mb-4" th:each="o : ${rows}">
                         <div class="d-flex align-items-center">
-                            <h6 class="mb-0" th:text="${o.restaurant().restaurantName()}">Restaurant</h6>
-                            <span class="badge badge-danger ml-2" th:if="${o.restaurant().status().name() != 'ACTIVE'}" th:text="#{common.inactive}">Inactive</span>
+                            <h6 class="mb-0" th:text="${o.name()}">Restaurant</h6>
+                            <span class="badge badge-secondary ml-2" th:text="#{${'stock.assign.type.' + o.outletType()}}">Restaurant</span>
+                            <span class="badge badge-danger ml-2" th:unless="${o.active()}" th:text="#{common.inactive}">Inactive</span>
                         </div>
                         <div class="table-responsive">
                             <table class="table table-sm table-hover mt-2">
@@ -42,14 +43,15 @@
                             </table>
                         </div>
                         <form class="form-inline" method="post" th:if="${canManage}" th:action="@{/stock/assignments}">
-                            <input type="hidden" name="restaurantId" th:value="${o.restaurant().id()}">
+                            <input type="hidden" name="outletType" th:value="${o.outletType()}">
+                            <input type="hidden" name="outletId" th:value="${o.id()}">
                             <select name="storeId" class="form-control mr-2 mb-2" required>
                                 <option value="" th:text="#{stock.doc.chooseStore}">Choose a store</option>
                                 <option th:each="s : ${stores}" th:value="${s.id()}" th:text="${s.name()}">Kitchen</option>
                             </select>
                             <div class="icheck-material-white mr-3 mb-2">
-                                <input type="checkbox" th:id="|default-${o.restaurant().id()}|" name="makeDefault" value="true"/>
-                                <label th:for="|default-${o.restaurant().id()}|" th:text="#{stock.assign.asDefault}">Make default</label>
+                                <input type="checkbox" th:id="|default-${o.id()}|" name="makeDefault" value="true"/>
+                                <label th:for="|default-${o.id()}|" th:text="#{stock.assign.asDefault}">Make default</label>
                             </div>
                             <button type="submit" class="btn btn-light mb-2" th:text="#{stock.assign.add}">Assign store</button>
                         </form>
