@@ -97,21 +97,37 @@ public class POSRegisterSessionServiceImpl implements POSRegisterSessionService 
             throw new BusinessRuleViolationException("OPEN_SALES_EXIST",
                     "Finish or cancel the held and unpaid sales of this session before closing it");
         }
+        // Everything is read before anything is changed.
+        List<UUID> saleIds = saleRepo.findIdsByRegisterSessionId(entity.getId());
+        List<POSSale> onCredit = saleRepo.findByRegisterSessionIdAndStatusInOrderByCreatedAtAsc(
+                entity.getId(), List.of(ESaleStatus.ON_CREDIT));
+        List<UUID> creditIds = onCredit.stream().map(POSSale::getId).toList();
+
+        BigDecimal expectedCash = entity.getOpeningCash().add(paid(saleIds, EPaymentMethod.CASH));
+        BigDecimal expectedCard = paid(saleIds, EPaymentMethod.CARD);
+        BigDecimal expectedMobileMoney = paid(saleIds, EPaymentMethod.MOBILE_MONEY);
+
+        // What was sold on credit and not paid at the till: the sale totals minus any up-front payments on those sales.
+        BigDecimal creditSold = onCredit.stream().map(POSSale::getGrandTotal).reduce(BigDecimal.ZERO, BigDecimal::add)
+                .subtract(paid(creditIds, EPaymentMethod.CASH))
+                .subtract(paid(creditIds, EPaymentMethod.CARD))
+                .subtract(paid(creditIds, EPaymentMethod.MOBILE_MONEY));
+
         unfinished.forEach(s -> s.setStatus(ESaleStatus.CANCELLED));   // empty drafts left on the screen
 
-        List<UUID> saleIds = saleRepo.findIdsByRegisterSessionId(entity.getId());
-
-        //TODO: Handle both Expected Closing CASH, Closing MOMO and CARD not only CASH
-        BigDecimal cashCollected = saleIds.isEmpty()
-                ? BigDecimal.ZERO
-                : paymentRepo.sumAmountByPayableIdsAndTypeAndMethod(saleIds, EPayableType.POS_SALE, EPaymentMethod.CASH);
-
-        BigDecimal expectedClosingCash = entity.getOpeningCash().add(cashCollected);
-        BigDecimal variance = request.actualClosingCash().subtract(expectedClosingCash);
-
-        entity.setExpectedClosingCash(expectedClosingCash);
+        entity.setExpectedClosingCash(expectedCash);
         entity.setActualClosingCash(request.actualClosingCash());
-        entity.setVariance(variance);
+        entity.setVariance(request.actualClosingCash().subtract(expectedCash));
+
+        entity.setExpectedCard(expectedCard);
+        entity.setDeclaredCard(request.declaredCard());
+        entity.setCardVariance(difference(request.declaredCard(), expectedCard));
+
+        entity.setExpectedMobileMoney(expectedMobileMoney);
+        entity.setDeclaredMobileMoney(request.declaredMobileMoney());
+        entity.setMobileMoneyVariance(difference(request.declaredMobileMoney(), expectedMobileMoney));
+
+        entity.setCreditSalesTotal(creditSold);
         entity.setStatus(ERegisterSessionStatus.CLOSED);
         entity.setClosedAt(LocalDateTime.now());
 
@@ -152,6 +168,20 @@ public class POSRegisterSessionServiceImpl implements POSRegisterSessionService 
                 ? sessionRepo.findByHotelBranchId(hotelBranchId, pageable)
                 : sessionRepo.findByHotelBranchIdAndStatus(hotelBranchId, status, pageable);
         return page.map(mapper::toResponse);
+    }
+
+    /** Completed payments of one method on the given sales of this shift. */
+    private BigDecimal paid(List<UUID> saleIds, EPaymentMethod method) {
+        if (saleIds.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal sum = paymentRepo.sumAmountByPayableIdsAndTypeAndMethod(saleIds, EPayableType.POS_SALE, method);
+        return sum == null ? BigDecimal.ZERO : sum;
+    }
+
+    /** declared - expected; null when the cashier declared nothing for that method. */
+    private static BigDecimal difference(BigDecimal declared, BigDecimal expected) {
+        return declared == null ? null : declared.subtract(expected);
     }
 
     private POSRegisterSession getOrThrow(UUID id) {

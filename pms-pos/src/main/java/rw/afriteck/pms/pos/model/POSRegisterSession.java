@@ -35,6 +35,28 @@ public class POSRegisterSession extends AuditableTenantOwned {
     @Column(precision = 10, scale = 2)
     private BigDecimal variance; // actual - expected, flagged if non-zero
 
+    // ---- reconciliation of the non-cash methods, filled at close (null on shifts closed before this existed)
+    @Column(name = "expected_card", precision = 10, scale = 2)
+    private BigDecimal expectedCard;            // card payments recorded on this shift's sales
+
+    @Column(name = "declared_card", precision = 10, scale = 2)
+    private BigDecimal declaredCard;            // total the cashier read off the card terminal
+
+    @Column(name = "card_variance", precision = 10, scale = 2)
+    private BigDecimal cardVariance;            // declared - expected
+
+    @Column(name = "expected_mobile_money", precision = 10, scale = 2)
+    private BigDecimal expectedMobileMoney;
+
+    @Column(name = "declared_mobile_money", precision = 10, scale = 2)
+    private BigDecimal declaredMobileMoney;
+
+    @Column(name = "mobile_money_variance", precision = 10, scale = 2)
+    private BigDecimal mobileMoneyVariance;
+
+    @Column(name = "credit_sales_total", precision = 10, scale = 2)
+    private BigDecimal creditSalesTotal;        // sold on credit and not paid up front: customer debt, not money
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ERegisterSessionStatus status = ERegisterSessionStatus.OPEN;

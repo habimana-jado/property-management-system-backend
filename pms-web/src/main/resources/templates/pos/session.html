@@ -19,13 +19,55 @@
                         <dt class="col-6" th:text="#{pos.session.opened}">Opened</dt><dd class="col-6 text-right" th:text="${#temporals.format(shift.openedAt(), 'yyyy-MM-dd HH:mm')}">date</dd>
                         <dt class="col-6" th:text="#{pos.session.closedAt}">Closed</dt><dd class="col-6 text-right" th:text="${shift.closedAt() == null} ? '-' : ${#temporals.format(shift.closedAt(), 'yyyy-MM-dd HH:mm')}">-</dd>
                         <dt class="col-6" th:text="#{pos.session.float}">Opening cash</dt><dd class="col-6 text-right" th:text="${#numbers.formatDecimal(shift.openingCash(),1,'COMMA',2,'POINT')}">0.00</dd>
-                        <dt class="col-6" th:text="#{pos.session.expected}">Expected cash</dt><dd class="col-6 text-right" th:text="${shift.expectedClosingCash() == null} ? '-' : ${#numbers.formatDecimal(shift.expectedClosingCash(),1,'COMMA',2,'POINT')}">-</dd>
-                        <dt class="col-6" th:text="#{pos.session.counted}">Counted</dt><dd class="col-6 text-right" th:text="${shift.actualClosingCash() == null} ? '-' : ${#numbers.formatDecimal(shift.actualClosingCash(),1,'COMMA',2,'POINT')}">-</dd>
-                        <dt class="col-6" th:text="#{pos.session.variance}">Variance</dt>
-                        <dd class="col-6 text-right" th:classappend="${shift.variance() != null and shift.variance().signum() != 0} ? 'pos-variance'"
-                            th:text="${shift.variance() == null} ? '-' : ${#numbers.formatDecimal(shift.variance(),1,'COMMA',2,'POINT')}">-</dd>
                     </dl>
-                    <div class="pms-muted mt-2" th:text="#{pos.session.cashOnly}">Expected cash counts cash payments only; card and mobile money are not in the drawer.</div>
+                    <!-- reconciliation: what the system recorded against what the cashier counted or read off the terminals -->
+                    <div th:if="${shift.status().name() == 'CLOSED'}" class="mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong th:text="#{pos.recon.title}">Reconciliation</strong>
+                            <span class="badge badge-danger" th:if="${shift.hasDifference()}" th:text="#{pos.recon.hasDifference}">Difference</span>
+                            <span class="badge badge-success" th:unless="${shift.hasDifference()}" th:text="#{pos.recon.balanced}">Balanced</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-1">
+                                <thead><tr>
+                                    <th th:text="#{pos.recon.method}">Method</th>
+                                    <th class="text-right" th:text="#{pos.recon.expected}">Expected</th>
+                                    <th class="text-right" th:text="#{pos.recon.declared}">Counted</th>
+                                    <th class="text-right" th:text="#{pos.recon.difference}">Difference</th>
+                                </tr></thead>
+                                <tbody>
+                                <tr>
+                                    <td th:text="#{payment.method.CASH}">Cash</td>
+                                    <td class="text-right" th:text="${shift.expectedClosingCash() == null} ? '-' : ${#numbers.formatDecimal(shift.expectedClosingCash(),1,'COMMA',2,'POINT')}">-</td>
+                                    <td class="text-right" th:text="${shift.actualClosingCash() == null} ? '-' : ${#numbers.formatDecimal(shift.actualClosingCash(),1,'COMMA',2,'POINT')}">-</td>
+                                    <td class="text-right" th:classappend="${shift.variance() != null and shift.variance().signum() != 0} ? 'pos-variance'"
+                                        th:text="${shift.variance() == null} ? '-' : ${#numbers.formatDecimal(shift.variance(),1,'COMMA',2,'POINT')}">-</td>
+                                </tr>
+                                <tr>
+                                    <td th:text="#{payment.method.CARD}">Card</td>
+                                    <td class="text-right" th:text="${shift.expectedCard() == null} ? '-' : ${#numbers.formatDecimal(shift.expectedCard(),1,'COMMA',2,'POINT')}">-</td>
+                                    <td class="text-right" th:text="${shift.declaredCard() == null} ? #{pos.recon.notDeclared} : ${#numbers.formatDecimal(shift.declaredCard(),1,'COMMA',2,'POINT')}">-</td>
+                                    <td class="text-right" th:classappend="${shift.cardVariance() != null and shift.cardVariance().signum() != 0} ? 'pos-variance'"
+                                        th:text="${shift.cardVariance() == null} ? '-' : ${#numbers.formatDecimal(shift.cardVariance(),1,'COMMA',2,'POINT')}">-</td>
+                                </tr>
+                                <tr>
+                                    <td th:text="#{payment.method.MOBILE_MONEY}">Mobile money</td>
+                                    <td class="text-right" th:text="${shift.expectedMobileMoney() == null} ? '-' : ${#numbers.formatDecimal(shift.expectedMobileMoney(),1,'COMMA',2,'POINT')}">-</td>
+                                    <td class="text-right" th:text="${shift.declaredMobileMoney() == null} ? #{pos.recon.notDeclared} : ${#numbers.formatDecimal(shift.declaredMobileMoney(),1,'COMMA',2,'POINT')}">-</td>
+                                    <td class="text-right" th:classappend="${shift.mobileMoneyVariance() != null and shift.mobileMoneyVariance().signum() != 0} ? 'pos-variance'"
+                                        th:text="${shift.mobileMoneyVariance() == null} ? '-' : ${#numbers.formatDecimal(shift.mobileMoneyVariance(),1,'COMMA',2,'POINT')}">-</td>
+                                </tr>
+                                <tr>
+                                    <td th:text="#{pos.recon.credit}">Sold on credit</td>
+                                    <td class="text-right" colspan="2" th:text="${shift.creditSalesTotal() == null} ? '-' : ${#numbers.formatDecimal(shift.creditSalesTotal(),1,'COMMA',2,'POINT')}">-</td>
+                                    <td class="text-right pms-muted">-</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="pms-muted" th:text="#{pos.recon.help}">Expected cash includes the opening cash. Credit is not money in the drawer: it became customer debt.</div>
+                    </div>
+                    <div class="pms-muted mt-2" th:unless="${shift.status().name() == 'CLOSED'}" th:text="#{pos.recon.open}">Cash, card and mobile money are reconciled when the register is closed.</div>
                     <button type="button" class="btn btn-warning mt-3" th:if="${canClose}" data-toggle="modal" data-target="#closeModal">
                         <i class="zmdi zmdi-lock"></i> <span th:text="#{pos.register.closeBtn}">Close register</span></button>
                 </div>
@@ -76,9 +118,7 @@
                 <div class="modal-header"><h5 class="modal-title" th:text="#{pos.register.closeBtn}">Close register</h5>
                     <button type="button" class="close" data-dismiss="modal">&times;</button></div>
                 <div class="modal-body">
-                    <p class="pms-muted" th:text="#{pos.register.close.help}">Count the cash in the drawer.</p>
-                    <div class="form-group"><label for="close-amount" th:text="#{pos.register.countedCash}">Counted cash</label>
-                        <input id="close-amount" name="amount" type="number" step="0.01" min="0" class="form-control" required></div>
+                    <th:block th:replace="~{pos/fragments :: closeFields}"/>
                 </div>
                 <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
                     <button type="submit" class="btn btn-warning" th:text="#{pos.register.closeBtn}">Close register</button></div>

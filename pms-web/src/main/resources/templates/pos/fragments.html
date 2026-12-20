@@ -25,6 +25,18 @@
       th:classappend="${status.name() == 'COMPLETED'} ? 'badge-success' : (${status.name() == 'ON_CREDIT'} ? 'badge-info' : (${status.name() == 'CANCELLED'} ? 'badge-danger' : 'badge-warning'))"
       th:text="#{|pos.sale.status.${status}|}">Completed</span>
 
+<!-- the three amounts asked when a shift is closed (used by both close dialogs) -->
+<th:block th:fragment="closeFields">
+    <p class="pms-muted" th:text="#{pos.close.help}">Count the drawer, then add up the card terminal and mobile money statements of this shift.</p>
+    <div class="form-group"><label th:text="#{pos.close.cash}">Cash counted in the drawer</label>
+        <input name="amount" type="number" step="0.01" min="0" class="form-control" required></div>
+    <div class="form-group"><label th:text="#{pos.close.card}">Card payments total (card terminal)</label>
+        <input name="card" type="number" step="0.01" min="0" class="form-control" required value="0"></div>
+    <div class="form-group mb-0"><label th:text="#{pos.close.momo}">Mobile money received total</label>
+        <input name="mobileMoney" type="number" step="0.01" min="0" class="form-control" required value="0">
+        <small class="form-text pms-muted" th:text="#{pos.close.zero}">Enter 0 for a method that was not used.</small></div>
+</th:block>
+
 <!-- page assets -->
 <th:block th:fragment="assets">
     <link rel="stylesheet" th:href="@{/assets/css/pos.css}">

@@ -32,6 +32,7 @@
                                 <th class="text-right" th:text="#{pos.session.counted}">Counted</th>
                                 <th class="text-right" th:text="#{pos.session.variance}">Variance</th>
                                 <th th:text="#{setup.col.status}">Status</th>
+                                <th th:text="#{pos.recon.result}">Result</th>
                                 <th></th>
                             </tr></thead>
                             <tbody>
@@ -45,9 +46,13 @@
                                 <td class="text-right" th:classappend="${r.variance() != null and r.variance().signum() != 0} ? 'pos-variance'"
                                     th:text="${r.variance() == null} ? '-' : ${#numbers.formatDecimal(r.variance(),1,'COMMA',2,'POINT')}">0.00</td>
                                 <td><span class="badge" th:classappend="${r.status().name() == 'OPEN'} ? 'badge-success' : 'badge-secondary'" th:text="#{|pos.session.status.${r.status()}|}">Open</span></td>
+                                <td>
+                                    <span th:if="${r.status().name() == 'CLOSED'}" class="badge" th:classappend="${r.hasDifference()} ? 'badge-danger' : 'badge-success'"
+                                          th:text="${r.hasDifference()} ? #{pos.recon.hasDifference} : #{pos.recon.balanced}">Balanced</span>
+                                    <span th:unless="${r.status().name() == 'CLOSED'}" class="pms-muted">-</span></td>
                                 <td class="text-right"><a class="btn btn-sm btn-light" th:href="@{/pos/sessions/{id}(id=${r.id()})}"><i class="zmdi zmdi-arrow-right"></i></a></td>
                             </tr>
-                            <tr th:if="${page.content().isEmpty()}"><td colspan="9" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td></tr>
+                            <tr th:if="${page.content().isEmpty()}"><td colspan="10" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td></tr>
                             </tbody>
                         </table>
                     </div>

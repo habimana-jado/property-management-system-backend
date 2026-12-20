@@ -35,7 +35,11 @@
             var name = modal.querySelector('.pos-modal-name');
             if (name) name.textContent = trigger.getAttribute('data-name') || '';
             var input = modal.querySelector('input[name="amount"]');
-            if (input && id === 'closeModal') input.value = '';
+            if (id === 'closeModal') {
+                modal.querySelectorAll('input[type="number"]').forEach(function (el) {
+                    el.value = el.name === 'amount' ? '' : '0';
+                });
+            }
         });
         window.jQuery(modal).on('shown.bs.modal', function () {
             var input = modal.querySelector('input[name="amount"]');

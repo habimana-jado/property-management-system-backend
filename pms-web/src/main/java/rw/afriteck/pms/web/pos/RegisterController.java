@@ -98,14 +98,16 @@ class RegisterController {
 
     @PostMapping("/pos/sessions/{sessionId}/close")
     @PreAuthorize(PosPermissions.Has.SESSION_MANAGE)
-    String close(@PathVariable UUID sessionId, @Valid @ModelAttribute CashForm form, BindingResult result,
+    String close(@PathVariable UUID sessionId, @Valid @ModelAttribute CloseForm form, BindingResult result,
                  RedirectAttributes ra) {
         if (result.hasErrors()) {
             return flash(ra, Flash.error("pos.cash.invalid"), "/pos/register");
         }
         try {
-            sessions.close(sessionId, new CloseRegisterSessionRequest(form.getAmount()));
-            return flash(ra, Flash.success("pos.session.closedOk"), "/pos/sessions/" + sessionId);
+            POSRegisterSessionResponse closed = sessions.close(sessionId,
+                    new CloseRegisterSessionRequest(form.getAmount(), form.getCard(), form.getMobileMoney()));
+            return flash(ra, closed.hasDifference() ? Flash.error("pos.session.closedDiff") : Flash.success("pos.session.closedOk"),
+                    "/pos/sessions/" + sessionId);
         } catch (BusinessException e) {
             return flash(ra, Flash.errorText(e.getMessage()), "/pos/register");
         }
