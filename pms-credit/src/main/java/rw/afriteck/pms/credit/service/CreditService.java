@@ -132,6 +132,13 @@ public class CreditService {
         );
     }
 
+    /** All debts of a customer, newest first, including settled and written-off ones (for the customer's history). */
+    @Transactional(readOnly = true)
+    public List<ReceivableResponse> listAll(UUID customerId) {
+        return receivableRepository.findByCustomerIdOrderByIssuedAtDesc(customerId)
+                .stream().map(this::toResponse).toList();
+    }
+
     @Transactional(readOnly = true)
     public List<ReceivableResponse> listOutstanding(UUID customerId) {
         return receivableRepository.findByCustomerIdAndStatusInOrderByIssuedAtAsc(customerId, ACTIVE)

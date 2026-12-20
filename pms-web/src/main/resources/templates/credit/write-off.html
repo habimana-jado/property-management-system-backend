@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'creditCustomers')}">
+<head><title th:text="#{credit.writeoff.title}">Write off</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{credit.writeoff.title}">Write off a debt</div>
+                    <hr>
+                    <dl class="row">
+                        <dt class="col-sm-4" th:text="#{setup.col.name}">Customer</dt><dd class="col-sm-8" th:text="${customer.fullName()}">Mary</dd>
+                        <dt class="col-sm-4" th:text="#{credit.col.source}">Source</dt><dd class="col-sm-8" th:text="${debt.sourceReference()}">MNB-000001</dd>
+                        <dt class="col-sm-4" th:text="#{credit.col.outstanding}">Outstanding</dt>
+                        <dd class="col-sm-8" th:text="${#numbers.formatDecimal(debt.outstandingBalance(),1,'COMMA',2,'POINT')}">0.00</dd>
+                    </dl>
+                    <div class="alert alert-warning" th:text="#{credit.writeoff.warning}">The customer will not be allowed new credit.</div>
+                    <form method="post" th:action="@{/credit/customers/{id}/receivables/{r}/write-off(id=${customer.id()},r=${debt.id()})}" th:object="${form}" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                        </div>
+                        <div th:replace="~{fragments/form-fields :: input('reason', 'credit.writeoff.reason', 'text', true, 'off')}"></div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-danger px-5" th:text="#{credit.writeoff.confirm}">Write off</button>
+                            <a class="btn btn-light px-4 ml-2" th:href="@{/credit/customers/{id}(id=${customer.id()})}" th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

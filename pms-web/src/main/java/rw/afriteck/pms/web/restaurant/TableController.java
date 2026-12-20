@@ -19,6 +19,9 @@ import rw.afriteck.pms.restaurant.service.*;
 import rw.afriteck.pms.web.support.Flash;
 import rw.afriteck.pms.web.support.UiUser;
 
+import rw.afriteck.pms.credit.security.CreditPermissions;
+import rw.afriteck.pms.restaurant.dtos.CloseOnCreditRequest;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -36,6 +39,7 @@ import java.util.stream.Collectors;
 class TableController {
 
     private static final DateTimeFormatter PRINTED = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final int DEFAULT_CREDIT_DAYS = 30;
 
     private final TableMasterService tables;
     private final TableBillService bills;
@@ -67,6 +71,9 @@ class TableController {
         model.addAttribute("freeTables", others.stream().filter(t -> t.tableStatus().name().equals("AVAILABLE")).toList());
         model.addAttribute("busyTables", others.stream().filter(t -> !t.tableStatus().name().equals("AVAILABLE")).toList());
         model.addAttribute("paymentMethods", EPaymentMethod.values());
+        model.addAttribute("canCredit", actions.pay() && user.has(CreditPermissions.Code.GRANT));          // pay + grant credit, as the service requires
+        model.addAttribute("canNewCustomer", user.has(CreditPermissions.Code.CUSTOMER_MANAGE));
+        model.addAttribute("defaultDue", LocalDate.now().plusDays(DEFAULT_CREDIT_DAYS));
         model.addAttribute("menuGroups", actions.order() ? menuGroups(table.restaurantId()) : List.of());
         return "restaurant/table";
     }
@@ -156,6 +163,18 @@ class TableController {
         }
         return act(tableId, ra, "restaurant.comp.done", () -> bills.compBill(activeBillId(tableId),
                 new CompBillRequest(form.getReason().trim(), form.getAuthorizedBy().trim())));
+    }
+
+    /** Puts the unpaid remainder on a credit customer's account; the table is freed. Needs both the payment and the grant permission. */
+    @PostMapping("/credit")
+    @PreAuthorize(RestaurantPermissions.Has.BILL_PAY + " and hasAuthority('" + CreditPermissions.Code.GRANT + "')")
+    String closeOnCredit(@PathVariable UUID tableId, @Valid @ModelAttribute CreditForm form, BindingResult result,
+                         RedirectAttributes ra) {
+        if (result.hasErrors()) {
+            return back(tableId, ra, Flash.error("restaurant.credit.invalid"));
+        }
+        return act(tableId, ra, "restaurant.credit.done", () -> bills.closeBillOnCredit(activeBillId(tableId),
+                new CloseOnCreditRequest(form.getCustomerId(), form.getDueDate())));
     }
 
     // ------------------------------------------------------------------ split / merge

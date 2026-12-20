@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'creditCustomers')}">
+<head><title th:text="#{credit.customer.title}">Customer</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="${editing} ? #{credit.customer.edit} : #{credit.customer.new}">Customer</div>
+                    <hr>
+                    <form th:action="${editing} ? @{/credit/customers/{id}(id=${customer.id()})} : @{/credit/customers}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                            <p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+                        </div>
+                        <div th:replace="~{fragments/form-fields :: input('fullName', 'setup.col.name', 'text', true, 'off')}"></div>
+                        <div class="form-group">
+                            <label for="phoneNumber"><span th:text="#{credit.col.phone}">Phone</span><span class="text-warning" th:unless="${editing}"> *</span></label>
+                            <input type="text" class="form-control" th:field="*{phoneNumber}" th:errorclass="is-invalid" th:readonly="${editing}" autocomplete="off">
+                            <small class="form-text pms-muted" th:text="${editing} ? #{credit.phone.fixed} : #{credit.phone.hint}">hint</small>
+                            <div class="invalid-feedback" th:errors="*{phoneNumber}">error</div>
+                        </div>
+                        <div th:replace="~{fragments/form-fields :: input('creditLimit', 'credit.col.limit', 'number', true, 'off')}"></div>
+                        <small class="form-text pms-muted mb-3" th:text="#{credit.limit.hint}">A limit of zero means no credit.</small>
+                        <div class="form-group" th:if="${editing}">
+                            <div class="icheck-material-white">
+                                <input type="checkbox" th:field="*{creditAllowed}"/>
+                                <label th:for="${#ids.prev('creditAllowed')}" th:text="#{credit.allowed}">Credit allowed</label>
+                            </div>
+                            <small class="form-text pms-muted" th:text="#{credit.allowed.hint}">hint</small>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-light px-5" th:text="#{common.save}">Save</button>
+                            <a class="btn btn-light px-4 ml-2" th:href="${editing} ? @{/credit/customers/{id}(id=${customer.id()})} : @{/credit/customers}" th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

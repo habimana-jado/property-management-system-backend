@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- <option> list returned by the customer picker (htmx). Customers that cannot take more credit are listed but disabled. -->
+<th:block th:fragment="options">
+    <option value="" th:text="#{credit.picker.choose}">- choose a customer -</option>
+    <option th:each="o : ${options}" th:value="${o.id()}" th:text="${o.label()}" th:disabled="${!o.usable()}">Mary - +250788000000 - 50,000.00</option>
+</th:block>
+
+<!-- Customer picker: type to narrow, the first matches are loaded when it first appears (credit-picker.js).
+     selectId: id of the <select>; its name is "customerId". -->
+<div th:fragment="customerPicker(selectId)" data-customer-picker>
+    <label th:for="${selectId}" th:text="#{credit.picker.label}">Customer</label>
+    <input type="search" class="form-control mb-2" autocomplete="off" th:placeholder="#{credit.picker.search}"
+           name="q" th:hx-get="@{/credit/customers/options}" hx-trigger="keyup changed delay:300ms" th:hx-target="|#${selectId}|" hx-swap="innerHTML">
+    <select class="form-control" name="customerId" th:id="${selectId}" required>
+        <option value="" th:text="#{credit.picker.choose}">- choose a customer -</option>
+    </select>
+</div>
+
+<!-- Page links and the "showing x to y" line for a PageView. -->
+<div th:fragment="pager(page)" class="d-flex justify-content-between align-items-center" th:if="${page.totalElements() > 0}">
+    <small class="pms-muted" th:utext="#{common.showing(${page.from()}, ${page.to()}, ${page.totalElements()})}">Showing</small>
+    <ul class="pagination pagination-sm mb-0" th:if="${page.totalPages() > 1}">
+        <li class="page-item" th:classappend="${!page.hasPrevious()} ? 'disabled'">
+            <a class="page-link" th:href="${@uiLinks.page(page.page() - 1)}">&laquo;</a></li>
+        <th:block th:each="n : ${page.pages()}">
+            <li class="page-item disabled" th:if="${n == -1}"><span class="page-link">&hellip;</span></li>
+            <li class="page-item" th:unless="${n == -1}" th:classappend="${n == page.page()} ? 'active'">
+                <a class="page-link" th:href="${@uiLinks.page(n)}" th:text="${n + 1}">1</a></li>
+        </th:block>
+        <li class="page-item" th:classappend="${!page.hasNext()} ? 'disabled'">
+            <a class="page-link" th:href="${@uiLinks.page(page.page() + 1)}">&raquo;</a></li>
+    </ul>
+</div>
+</body>
+</html>

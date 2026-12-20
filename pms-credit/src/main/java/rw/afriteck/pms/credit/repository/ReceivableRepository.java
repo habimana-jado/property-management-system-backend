@@ -14,6 +14,8 @@ import java.util.UUID;
 
 public interface ReceivableRepository extends JpaRepository<Receivable, UUID> {
 
+    List<Receivable> findByCustomerIdOrderByIssuedAtDesc(UUID customerId);
+
     boolean existsBySourceTypeAndSourceId(EPayableType sourceType, UUID sourceId);
 
     @Query("""

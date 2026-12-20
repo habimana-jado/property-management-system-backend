@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'creditCustomers')}">
+<head><title th:text="#{credit.customers.title}">Customers</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{credit.customers.title}">Credit customers</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}" th:href="@{/credit/customers/new}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{credit.customer.new}">New customer</span></a>
+                    </div>
+                    <hr>
+                    <form method="get" th:action="@{/credit/customers}" class="mb-3">
+                        <div class="form-row">
+                            <div class="col-md-5 mb-2"><input type="search" name="q" class="form-control" th:value="${q}" autocomplete="off" th:placeholder="#{credit.customers.search}"></div>
+                            <div class="col-md-1 mb-2"><button type="submit" class="btn btn-light btn-block" th:title="#{setup.menu.searchBtn}"><i class="icon-magnifier"></i></button></div>
+                        </div>
+                    </form>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{setup.col.name}">Name</th>
+                                <th scope="col" th:text="#{credit.col.phone}">Phone</th>
+                                <th scope="col" class="text-right" th:text="#{credit.col.limit}">Limit</th>
+                                <th scope="col" class="text-right" th:text="#{credit.col.owed}">Owed</th>
+                                <th scope="col" class="text-right" th:text="#{credit.col.available}">Available</th>
+                                <th scope="col" th:text="#{setup.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="c : ${page.content()}">
+                                <td class="font-weight-bold" th:text="${c.fullName()}">Mary</td>
+                                <td th:text="${c.phoneNumber()}">+250788000000</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(c.creditLimit(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:classappend="${c.outstandingBalance().signum() > 0} ? 'text-warning'" th:text="${#numbers.formatDecimal(c.outstandingBalance(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(c.availableCredit(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td>
+                                    <span class="badge badge-success" th:if="${c.creditAllowed()}" th:text="#{credit.status.allowed}">Credit allowed</span>
+                                    <span class="badge badge-danger" th:unless="${c.creditAllowed()}" th:text="#{credit.status.blocked}">No credit</span>
+                                </td>
+                                <td class="text-right"><a class="btn btn-sm btn-light" th:href="@{/credit/customers/{id}(id=${c.id()})}" th:title="#{stock.item.view}"><i class="zmdi zmdi-eye"></i></a></td>
+                            </tr>
+                            <tr th:if="${page.content().isEmpty()}">
+                                <td colspan="7" class="text-center pms-muted" th:text="#{credit.customers.none}">No customers yet</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div th:replace="~{credit/fragments :: pager(${page})}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

@@ -2,6 +2,8 @@ package rw.afriteck.pms.credit.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,7 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/credit")
+@RequestMapping("/api/v1/pms/credit")
 @RequiredArgsConstructor
 public class CreditController {
 
@@ -31,6 +33,27 @@ public class CreditController {
         return ResponseEntity.status(HttpStatus.CREATED).body(customerService.create(request));
     }
 
+    @GetMapping("/customers")
+    @PreAuthorize(CreditPermissions.Has.CUSTOMER_VIEW)
+    public ResponseEntity<Page<CreditCustomerResponse>> searchCustomers(@RequestParam(required = false) String q,
+                                                                        @RequestParam(defaultValue = "0") int page,
+                                                                        @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(customerService.search(q, PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 100))));
+    }
+
+    @GetMapping("/customers/{customerId}")
+    @PreAuthorize(CreditPermissions.Has.CUSTOMER_VIEW)
+    public ResponseEntity<CreditCustomerResponse> getCustomer(@PathVariable UUID customerId) {
+        return ResponseEntity.ok(customerService.get(customerId));
+    }
+
+    @PutMapping("/customers/{customerId}")
+    @PreAuthorize(CreditPermissions.Has.CUSTOMER_MANAGE)
+    public ResponseEntity<CreditCustomerResponse> updateCustomer(@PathVariable UUID customerId,
+                                                                 @Valid @RequestBody UpdateCreditCustomerRequest request) {
+        return ResponseEntity.ok(customerService.update(customerId, request));
+    }
+
     @GetMapping("/customers/by-phone")
     @PreAuthorize(CreditPermissions.Has.CUSTOMER_VIEW)
     public ResponseEntity<CreditCustomerResponse> findByPhone(@RequestParam String phone) {
@@ -39,8 +62,9 @@ public class CreditController {
 
     @GetMapping("/customers/{customerId}/receivables")
     @PreAuthorize(CreditPermissions.Has.RECEIVABLE_VIEW)
-    public ResponseEntity<List<ReceivableResponse>> listOutstanding(@PathVariable UUID customerId) {
-        return ResponseEntity.ok(creditService.listOutstanding(customerId));
+    public ResponseEntity<List<ReceivableResponse>> listOutstanding(@PathVariable UUID customerId,
+                                                                    @RequestParam(defaultValue = "false") boolean includeClosed) {
+        return ResponseEntity.ok(includeClosed ? creditService.listAll(customerId) : creditService.listOutstanding(customerId));
     }
 
     @PostMapping("/customers/{customerId}/repayments")

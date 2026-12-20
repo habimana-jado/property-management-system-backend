@@ -33,3 +33,22 @@
 .pos-thumb { width: 52px; }
 .pos-thumb img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
 .pos-form-img { max-width: 160px; max-height: 160px; border-radius: 8px; }
+
+
+/* Receipt table: the theme gives table cells 1.5rem side padding and forbids wrapping, which pushed the Total column
+   out of the card on small screens. A fixed layout with narrow number columns keeps all four columns inside. */
+.card .receipt-table.table { table-layout: fixed; width: 100%; }
+.card .receipt-table.table th, .card .receipt-table.table td {
+    padding: .3rem .35rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.receipt-table col.rc-qty { width: 3rem; }
+.receipt-table col.rc-price { width: 5.5rem; }
+.receipt-table col.rc-total { width: 6rem; }
+@media (max-width: 480px) {
+    .receipt-table { font-size: .85rem; }
+    .receipt-table col.rc-qty { width: 2.4rem; }
+    .receipt-table col.rc-price { width: 4.6rem; }
+    .receipt-table col.rc-total { width: 5rem; }
+}

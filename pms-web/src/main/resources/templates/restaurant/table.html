@@ -98,6 +98,8 @@
                         </form>
                         <button type="button" class="btn btn-success" th:if="${actions.pay()}" data-toggle="modal" data-target="#payModal">
                             <i class="zmdi zmdi-money"></i> <span th:text="#{restaurant.pay}">Pay</span></button>
+                        <button type="button" class="btn btn-outline-warning" th:if="${canCredit}" data-toggle="modal" data-target="#creditModal">
+                            <i class="zmdi zmdi-assignment-account"></i> <span th:text="#{restaurant.credit}">On credit</span></button>
                         <button type="button" class="btn btn-light" th:if="${actions.split()}" data-toggle="modal" data-target="#splitModal">
                             <i class="zmdi zmdi-call-split"></i> <span th:text="#{restaurant.split}">Split</span></button>
                         <button type="button" class="btn btn-light" th:if="${actions.merge()}" data-toggle="modal" data-target="#mergeModal">
@@ -225,6 +227,27 @@
         </div></div>
     </div>
 
+    <div class="modal fade" id="creditModal" tabindex="-1" role="dialog" th:if="${canCredit}">
+        <div class="modal-dialog" role="document"><div class="modal-content">
+            <form th:action="@{/restaurant/tables/{t}/credit(t=${table.id()})}" method="post">
+                <div class="modal-header"><h5 class="modal-title" th:text="#{restaurant.credit}">On credit</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <p class="pms-muted" th:text="#{restaurant.credit.help}">The unpaid remainder goes on the customer's account.</p>
+                    <div class="form-group">
+                        <div th:replace="~{credit/fragments :: customerPicker('credit-customer')}"></div>
+                        <small class="form-text pms-muted" th:if="${canNewCustomer}">
+                            <a th:href="@{/credit/customers/new}" target="_blank" rel="noopener" th:text="#{restaurant.credit.newCustomer}">New customer</a></small>
+                    </div>
+                    <div class="form-group"><label for="credit-due" th:text="#{restaurant.credit.due}">Due date</label>
+                        <input id="credit-due" name="dueDate" type="date" class="form-control" th:value="${defaultDue}" th:min="${defaultDue.minusDays(30)}" required></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-warning" th:text="#{restaurant.credit.confirm}">Close on credit</button></div>
+            </form>
+        </div></div>
+    </div>
+
     <div class="modal fade" id="splitModal" tabindex="-1" role="dialog" th:if="${actions.split()}">
         <div class="modal-dialog" role="document"><div class="modal-content">
             <form th:action="@{/restaurant/tables/{t}/split(t=${table.id()})}" method="post">
@@ -269,6 +292,7 @@
 </th:block>
 
 <th:block th:fragment="scripts">
+    <script th:src="@{/assets/js/credit-picker.js}"></script>
     <script th:src="@{/assets/js/restaurant.js}"></script>
 </th:block>
 </body>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'creditCustomers')}">
+<head><title th:text="#{credit.customer.title}">Customer</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+                        <div class="card-title mb-0">
+                            <span th:text="${customer.fullName()}">Mary</span>
+                            <small class="pms-muted ml-2" th:text="${customer.phoneNumber()}">+250788000000</small>
+                            <span class="badge badge-success ml-2" th:if="${customer.creditAllowed()}" th:text="#{credit.status.allowed}">Credit allowed</span>
+                            <span class="badge badge-danger ml-2" th:unless="${customer.creditAllowed()}" th:text="#{credit.status.blocked}">No credit</span>
+                        </div>
+                        <div>
+                            <a class="btn btn-light px-3" th:href="@{/credit/customers}" th:text="#{stock.back}">Back</a>
+                            <a class="btn btn-light px-3 ml-1" th:if="${canManage}" th:href="@{/credit/customers/{id}/edit(id=${customer.id()})}"><i class="zmdi zmdi-edit"></i> <span th:text="#{common.edit}">Edit</span></a>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row text-center">
+                        <div class="col-md-4 mb-2"><div class="pms-muted" th:text="#{credit.col.limit}">Limit</div>
+                            <h5 class="mb-0" th:text="${#numbers.formatDecimal(customer.creditLimit(),1,'COMMA',2,'POINT')}">0.00</h5></div>
+                        <div class="col-md-4 mb-2"><div class="pms-muted" th:text="#{credit.col.owed}">Owed</div>
+                            <h5 class="mb-0 text-warning" th:text="${#numbers.formatDecimal(customer.outstandingBalance(),1,'COMMA',2,'POINT')}">0.00</h5></div>
+                        <div class="col-md-4 mb-2"><div class="pms-muted" th:text="#{credit.col.available}">Available</div>
+                            <h5 class="mb-0" th:text="${#numbers.formatDecimal(customer.availableCredit(),1,'COMMA',2,'POINT')}">0.00</h5></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" th:if="${canRepay}">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{credit.repay.title}">Receive a payment</div>
+                    <p class="pms-muted" th:text="#{credit.repay.hint}">The payment settles the oldest debts first.</p>
+                    <form method="post" th:action="@{/credit/customers/{id}/repayments(id=${customer.id()})}" th:object="${repayForm}"
+                          onsubmit="return confirm(this.dataset.confirm)" th:attr="data-confirm=#{credit.repay.confirm}" novalidate>
+                        <div class="form-row">
+                            <div class="col-md-3 mb-2">
+                                <input type="number" step="0.01" min="0.01" th:max="${customer.outstandingBalance()}" class="form-control" th:field="*{amount}"
+                                       th:placeholder="#{credit.repay.amount}" required>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <select class="form-control" th:field="*{method}">
+                                    <option th:each="m : ${methods}" th:value="${m}" th:text="#{|payment.method.${m}|}">Cash</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <input type="text" maxlength="100" class="form-control" th:field="*{reference}" autocomplete="off" th:placeholder="#{credit.repay.reference}">
+                            </div>
+                            <div class="col-md-2 mb-2"><button type="submit" class="btn pms-btn-solid btn-block" th:text="#{credit.repay.submit}">Record payment</button></div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card" th:if="${canSeeDebts}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{credit.debts.title}">Debts</div>
+                        <a class="btn btn-light btn-sm" th:unless="${showAll}" th:href="@{/credit/customers/{id}(id=${customer.id()},all=true)}" th:text="#{credit.debts.showAll}">Show settled too</a>
+                        <a class="btn btn-light btn-sm" th:if="${showAll}" th:href="@{/credit/customers/{id}(id=${customer.id()})}" th:text="#{credit.debts.onlyOpen}">Only open debts</a>
+                    </div>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{credit.col.source}">Source</th>
+                                <th scope="col" class="text-right" th:text="#{credit.col.original}">Original</th>
+                                <th scope="col" class="text-right" th:text="#{credit.col.paid}">Paid</th>
+                                <th scope="col" class="text-right" th:text="#{credit.col.outstanding}">Outstanding</th>
+                                <th scope="col" th:text="#{credit.col.due}">Due</th>
+                                <th scope="col" th:text="#{setup.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="d : ${debts}">
+                                <td><span class="font-weight-bold" th:text="${d.sourceReference()}">MNB-000001</span>
+                                    <small class="pms-muted" th:text="#{${'credit.source.' + d.sourceType()}}">Restaurant bill</small></td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(d.originalAmount(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(d.amountPaid(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(d.outstandingBalance(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td>
+                                    <span th:text="${d.dueDate()}">2027-01-31</span>
+                                    <span class="badge badge-danger ml-1" th:if="${d.overdue()}" th:text="#{credit.overdue}">Overdue</span>
+                                </td>
+                                <td th:text="#{${'credit.debtStatus.' + d.status()}}">Outstanding</td>
+                                <td class="text-right">
+                                    <a class="btn btn-sm btn-danger" th:if="${canWriteOff and (d.status().name() == 'OUTSTANDING' or d.status().name() == 'PARTIALLY_SETTLED')}"
+                                       th:href="@{/credit/customers/{id}/receivables/{r}/write-off(id=${customer.id()},r=${d.id()})}" th:title="#{credit.writeoff.title}"><i class="zmdi zmdi-delete"></i></a>
+                                </td>
+                            </tr>
+                            <tr th:if="${debts.isEmpty()}">
+                                <td colspan="7" class="text-center pms-muted" th:text="#{credit.debts.none}">No debts</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

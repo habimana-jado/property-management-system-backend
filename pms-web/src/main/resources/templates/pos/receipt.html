@@ -30,7 +30,8 @@
                         <div class="pms-muted" th:text="#{pos.receipt.servedBy(${cashierName})}">Served by Jane</div>
                         <div class="text-center my-2" th:if="${sale.status().name() == 'CANCELLED'}"><strong th:text="#{pos.receipt.cancelled}">CANCELLED</strong></div>
 
-                        <table class="table table-sm mt-2">
+                        <table class="table table-sm mt-2 receipt-table">
+                            <colgroup><col><col class="rc-qty"><col class="rc-price"><col class="rc-total"></colgroup>
                             <thead><tr>
                                 <th th:text="#{restaurant.item}">Item</th>
                                 <th class="text-right" th:text="#{restaurant.qty}">Qty</th>
