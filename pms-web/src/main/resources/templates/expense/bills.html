@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'expenseBills')}">
+<head><title th:text="#{expense.bills.title}">Vendor bills</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{expense.bills.title}">Vendor bills</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canRecord}" th:href="@{/expense/bills/new}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{expense.bill.new}">Record a bill</span></a>
+                    </div>
+                    <hr>
+                    <form method="get" th:action="@{/expense/bills}" class="mb-3">
+                        <div class="form-row">
+                            <div class="col-md-3 mb-2">
+                                <input type="search" class="form-control mb-1" autocomplete="off" name="q" th:placeholder="#{expense.vendor.search}"
+                                       th:hx-get="@{/expense/vendors/options}" hx-trigger="keyup changed delay:300ms" hx-target="#filter-vendor" hx-swap="innerHTML">
+                                <select id="filter-vendor" name="vendorId" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{expense.vendor.any}">Any vendor</option>
+                                    <option th:if="${vendorId != null and vendorLabel != null}" th:value="${vendorId}" th:text="${vendorLabel}" selected>Vendor</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <select name="status" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{pos.sales.anyStatus}">Any status</option>
+                                    <option th:each="st : ${statuses}" th:value="${st}" th:text="#{|expense.bill.status.${st}|}" th:selected="${status == st}">Unpaid</option>
+                                </select></div>
+                            <div class="col-md-2 mb-2"><input type="date" name="from" class="form-control" th:value="${from}" th:title="#{pos.sales.from}"></div>
+                            <div class="col-md-2 mb-2"><input type="date" name="to" class="form-control" th:value="${to}" th:title="#{pos.sales.to}"></div>
+                            <div class="col-md-3 mb-2" th:if="${scope.hasChoice()}">
+                                <select name="branchId" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{expense.branch.all}">All branches</option>
+                                    <option th:each="b : ${scope.branches()}" th:value="${b.id()}" th:text="${b.name()}" th:selected="${branchId != null and branchId == b.id()}">Main</option>
+                                </select></div>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="icheck-material-white mr-3">
+                                <input type="checkbox" id="overdueOnly" name="overdueOnly" value="true" th:checked="${overdueOnly}" onchange="this.form.submit()"/>
+                                <label for="overdueOnly" th:text="#{expense.bills.overdueOnly}">Overdue only</label></div>
+                            <button type="submit" class="btn btn-light btn-sm"><i class="icon-magnifier"></i> <span th:text="#{setup.menu.searchBtn}">Search</span></button>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr>
+                                <th th:text="#{expense.bill.invoice}">Invoice</th>
+                                <th th:text="#{expense.vendor}">Vendor</th>
+                                <th th:text="#{expense.bill.date}">Bill date</th>
+                                <th th:text="#{expense.bill.due}">Due</th>
+                                <th th:text="#{setup.col.status}">Status</th>
+                                <th class="text-right" th:text="#{expense.total}">Total</th>
+                                <th class="text-right" th:text="#{expense.balance}">Balance</th>
+                                <th></th>
+                            </tr></thead>
+                            <tbody>
+                            <tr th:each="b : ${page.content()}">
+                                <td class="font-weight-bold" th:text="${b.vendorInvoiceNo()} ?: '-'">INV-1</td>
+                                <td th:text="${b.vendorName()}">Vendor</td>
+                                <td th:text="${b.billDate()}">2026-12-01</td>
+                                <td th:text="${b.dueDate()} ?: '-'">2026-12-31</td>
+                                <td><span th:replace="~{expense/fragments :: billBadge(${b.status()}, ${b.overdue()})}"></span></td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(b.totalAmount(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:classappend="${b.balance().signum() > 0 and b.status().name() != 'CANCELLED'} ? 'text-warning'" th:text="${#numbers.formatDecimal(b.balance(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right"><a class="btn btn-sm btn-light" th:href="@{/expense/bills/{id}(id=${b.id()})}"><i class="zmdi zmdi-eye"></i></a></td>
+                            </tr>
+                            <tr th:if="${page.content().isEmpty()}"><td colspan="8" class="text-center pms-muted" th:text="#{expense.bills.none}">No bills found</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div th:replace="~{credit/fragments :: pager(${page})}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="scripts"><th:block th:replace="~{expense/fragments :: assets}"/></th:block>
+</body>
+</html>

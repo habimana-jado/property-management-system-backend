@@ -56,6 +56,16 @@ public class VendorService {
         return vendorRepo.findByStatus(ERecordStatus.ACTIVE, pageable).map(VendorService::toResponse);
     }
 
+    /** Vendors for the setup list: inactive ones too (so they can be switched back on), optional name filter and status. */
+    @Transactional(readOnly = true)
+    public Page<VendorResponse> page(String keyword, ERecordStatus status, Pageable pageable) {
+        String term = keyword == null ? "" : keyword.trim();
+        Page<Vendor> page = status == null
+                ? vendorRepo.findByNameContainingIgnoreCase(term, pageable)
+                : vendorRepo.findByStatusAndNameContainingIgnoreCase(status, term, pageable);
+        return page.map(VendorService::toResponse);
+    }
+
     /** For the vendor drop-down when entering a bill. */
     @Transactional(readOnly = true)
     public List<VendorResponse> search(String keyword) {

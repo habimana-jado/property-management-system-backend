@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'expenseCategories')}">
+<head><title th:text="#{expense.categories.title}">Expense categories</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{expense.categories.title}">Expense categories</div>
+                    <p class="pms-muted" th:text="#{expense.categories.hint}">Cost of goods is what it costs to get stock in; operating is everything else. Reports use this split.</p>
+                    <hr>
+                    <form method="post" th:action="@{/expense/categories}" th:object="${form}" th:if="${canManage}" class="mb-3" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}"><p class="mb-0" th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p></div>
+                        <div class="form-row align-items-start">
+                            <div class="col-md-5 mb-2">
+                                <input type="text" class="form-control" th:field="*{name}" th:errorclass="is-invalid" maxlength="100" autocomplete="off" th:placeholder="#{setup.col.name}" required>
+                                <div class="invalid-feedback" th:errors="*{name}">error</div></div>
+                            <div class="col-md-3 mb-2">
+                                <select class="form-control" th:field="*{kind}">
+                                    <option th:each="k : ${kinds}" th:value="${k}" th:text="#{|expense.kind.${k}|}">Operating</option></select></div>
+                            <div class="col-md-4 mb-2"><button type="submit" class="btn pms-btn-solid px-4"><i class="zmdi zmdi-plus"></i> <span th:text="#{expense.category.new}">Add category</span></button></div>
+                        </div>
+                    </form>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr>
+                                <th th:text="#{setup.col.name}">Name</th>
+                                <th th:text="#{expense.category.kind}">Kind</th>
+                                <th th:text="#{setup.col.status}">Status</th>
+                                <th></th>
+                            </tr></thead>
+                            <tbody>
+                            <th:block th:each="c : ${categories}"><tr th:replace="~{::row}"></tr></th:block>
+                            <tr th:if="${categories.isEmpty()}"><td colspan="4" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- one row; also returned alone after activate / deactivate (variable "c", flag "canManage") -->
+<tr th:fragment="row" th:id="|expcat-${c.id()}|">
+    <td class="font-weight-bold" th:text="${c.name()}">Rent</td>
+    <td th:text="#{|expense.kind.${c.kind()}|}">Operating</td>
+    <td>
+        <span class="badge badge-success" th:if="${c.status().name() == 'ACTIVE'}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${c.status().name() == 'ACTIVE'}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <th:block th:if="${canManage}">
+            <a class="btn btn-sm btn-light" th:href="@{/expense/categories/{id}/edit(id=${c.id()})}" th:title="#{common.edit}"><i class="zmdi zmdi-edit"></i></a>
+            <form class="d-inline" method="post" th:if="${c.status().name() == 'ACTIVE'}" th:action="@{/expense/categories/{id}/deactivate(id=${c.id()})}" th:hx-post="@{/expense/categories/{id}/deactivate(id=${c.id()})}"
+                  th:hx-confirm="#{expense.category.confirm.deactivate}" hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-danger" th:title="#{setup.deactivate}"><i class="zmdi zmdi-block"></i></button></form>
+            <form class="d-inline" method="post" th:unless="${c.status().name() == 'ACTIVE'}" th:action="@{/expense/categories/{id}/activate(id=${c.id()})}" th:hx-post="@{/expense/categories/{id}/activate(id=${c.id()})}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-success" th:title="#{setup.activate}"><i class="zmdi zmdi-check"></i></button></form>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>

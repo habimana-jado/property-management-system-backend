@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'expenseBills')}">
+<head><title th:text="#{expense.bill.title}">Vendor bill</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0"><span th:text="${bill.vendorName()}">Vendor</span>
+                            <span class="ml-2" th:replace="~{expense/fragments :: billBadge(${bill.status()}, ${bill.overdue()})}"></span></div>
+                        <a class="btn pms-btn-solid btn-sm" th:href="@{/expense/bills}"><i class="zmdi zmdi-arrow-left"></i> <span th:text="#{expense.bills.title}">Bills</span></a>
+                    </div>
+                    <hr>
+                    <dl class="row mb-0 pos-dl">
+                        <dt class="col-6" th:text="#{expense.bill.invoice}">Invoice</dt><dd class="col-6 text-right" th:text="${bill.vendorInvoiceNo()} ?: '-'">-</dd>
+                        <dt class="col-6" th:text="#{expense.bill.date}">Bill date</dt><dd class="col-6 text-right" th:text="${bill.billDate()}">date</dd>
+                        <dt class="col-6" th:text="#{expense.bill.due}">Due</dt><dd class="col-6 text-right" th:text="${bill.dueDate()} ?: '-'">-</dd>
+                        <dt class="col-6" th:text="#{restaurant.branch}">Branch</dt><dd class="col-6 text-right" th:text="${branchName} ?: #{expense.branch.hotelWide}">Whole hotel</dd>
+                        <dt class="col-6" th:text="#{expense.subtotal}">Subtotal</dt><dd class="col-6 text-right" th:text="${#numbers.formatDecimal(bill.subtotal(),1,'COMMA',2,'POINT')}">0.00</dd>
+                        <dt class="col-6" th:text="#{expense.tax}">Tax</dt><dd class="col-6 text-right" th:text="${#numbers.formatDecimal(bill.taxAmount(),1,'COMMA',2,'POINT')}">0.00</dd>
+                        <dt class="col-6" th:text="#{expense.total}">Total</dt><dd class="col-6 text-right font-weight-bold" th:text="${#numbers.formatDecimal(bill.totalAmount(),1,'COMMA',2,'POINT')}">0.00</dd>
+                        <dt class="col-6" th:text="#{expense.paid}">Paid</dt><dd class="col-6 text-right" th:text="${#numbers.formatDecimal(bill.amountPaid(),1,'COMMA',2,'POINT')}">0.00</dd>
+                        <dt class="col-6" th:text="#{expense.balance}">Balance</dt><dd class="col-6 text-right font-weight-bold" th:classappend="${bill.balance().signum() > 0 and bill.status().name() != 'CANCELLED'} ? 'text-warning'" th:text="${#numbers.formatDecimal(bill.balance(),1,'COMMA',2,'POINT')}">0.00</dd>
+                    </dl>
+                    <div class="mt-2" th:if="${bill.notes() != null}"><span class="pms-muted" th:text="#{expense.notes}">Notes</span>: <span th:text="${bill.notes()}">notes</span></div>
+                    <div class="mt-2 text-danger" th:if="${bill.cancelReason() != null}"><span th:text="#{expense.cancelReason}">Cancelled because</span>: <span th:text="${bill.cancelReason()}">reason</span></div>
+
+                    <div class="pms-actions mt-3">
+                        <button type="button" class="btn btn-success px-4" th:if="${canPay}" data-toggle="modal" data-target="#payModal" th:attr="data-balance=${bill.balance()}">
+                            <i class="zmdi zmdi-money"></i> <span th:text="#{expense.pay.record}">Record payment</span></button>
+                        <button type="button" class="btn btn-danger" th:if="${canCancel}" data-toggle="modal" data-target="#reasonModal"
+                                th:attr="data-action=@{/expense/bills/{id}/cancel(id=${bill.id()})},data-title=#{expense.cancel.title}">
+                            <i class="zmdi zmdi-delete"></i> <span th:text="#{expense.cancel.title}">Cancel bill</span></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{expense.lines}">Lines</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead><tr>
+                                <th th:text="#{expense.line.description}">Description</th>
+                                <th th:text="#{setup.menu.category}">Category</th>
+                                <th class="text-right" th:text="#{restaurant.qty}">Qty</th>
+                                <th class="text-right" th:text="#{expense.line.unitPrice}">Unit price</th>
+                                <th class="text-right" th:text="#{restaurant.lineTotal}">Total</th>
+                            </tr></thead>
+                            <tbody>
+                            <tr th:each="l : ${bill.lines()}">
+                                <td th:text="${l.description()}">Chickens</td>
+                                <td><span th:text="${l.categoryName()}">Stock</span> <small class="pms-muted" th:text="#{|expense.kind.${l.categoryKind()}|}">kind</small></td>
+                                <td class="text-right" th:text="${l.quantity().stripTrailingZeros().toPlainString()}">1</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(l.unitPrice(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(l.lineTotal(),1,'COMMA',2,'POINT')}">0.00</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{expense.payments}">Payments</div>
+                    <div class="pms-muted" th:if="${bill.payments().isEmpty()}" th:text="#{expense.payments.none}">No payment yet.</div>
+                    <div class="table-responsive" th:if="${!bill.payments().isEmpty()}">
+                        <table class="table table-sm">
+                            <thead><tr>
+                                <th th:text="#{expense.pay.date}">Paid on</th>
+                                <th th:text="#{expense.pay.method}">Method</th>
+                                <th th:text="#{restaurant.payment.reference}">Reference</th>
+                                <th class="text-right" th:text="#{expense.pay.amount}">Amount</th>
+                                <th th:text="#{setup.col.status}">Status</th>
+                                <th></th>
+                            </tr></thead>
+                            <tbody>
+                            <tr th:each="p : ${bill.payments()}" th:classappend="${p.status().name() == 'VOIDED'} ? 'pms-muted'">
+                                <td th:text="${p.paidOn()}">date</td>
+                                <td th:text="#{|payment.method.${p.method()}|}">Cash</td>
+                                <td th:text="${p.reference()} ?: '-'">-</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(p.amount(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td>
+                                    <span class="badge badge-success" th:if="${p.status().name() == 'COMPLETED'}" th:text="#{expense.pay.completed}">Completed</span>
+                                    <span class="badge badge-secondary" th:if="${p.status().name() == 'VOIDED'}" th:text="#{expense.pay.voided}">Voided</span>
+                                    <small class="d-block" th:if="${p.voidReason() != null}" th:text="${p.voidReason()}">reason</small></td>
+                                <td class="text-right">
+                                    <button type="button" class="btn btn-sm btn-danger" th:if="${canVoid and p.status().name() == 'COMPLETED'}" data-toggle="modal" data-target="#reasonModal"
+                                            th:attr="data-action=@{/expense/bills/{b}/payments/{p}/void(b=${bill.id()},p=${p.id()})},data-title=#{expense.void.title}" th:title="#{expense.void.title}">
+                                        <i class="zmdi zmdi-undo"></i></button></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- record a payment -->
+    <div class="modal fade" id="payModal" tabindex="-1" role="dialog" th:if="${canPay}">
+        <div class="modal-dialog" role="document"><div class="modal-content">
+            <form method="post" th:action="@{/expense/bills/{id}/payments(id=${bill.id()})}">
+                <div class="modal-header"><h5 class="modal-title" th:text="#{expense.pay.record}">Record payment</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <div class="form-group"><label for="pay-amount" th:text="#{expense.pay.amount}">Amount</label>
+                        <input id="pay-amount" name="amount" type="number" step="0.01" min="0.01" class="form-control" required
+                               th:value="${bill.balance()}" th:attr="max=${bill.balance()}">
+                        <small class="form-text pms-muted" th:text="#{expense.pay.max(${#numbers.formatDecimal(bill.balance(),1,'COMMA',2,'POINT')})}">Balance</small></div>
+                    <div class="form-group"><label for="pay-method" th:text="#{expense.pay.method}">Method</label>
+                        <select id="pay-method" name="method" class="form-control">
+                            <option th:each="m : ${methods}" th:value="${m}" th:text="#{|payment.method.${m}|}">Cash</option></select></div>
+                    <div class="form-group"><label for="pay-ref" th:text="#{restaurant.payment.reference}">Reference</label>
+                        <input id="pay-ref" name="reference" type="text" maxlength="100" class="form-control"></div>
+                    <div class="form-group mb-0"><label for="pay-on" th:text="#{expense.pay.date}">Paid on</label>
+                        <input id="pay-on" name="paidOn" type="date" class="form-control" th:value="${today}" th:max="${today}"></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-success" th:text="#{expense.pay.record}">Record payment</button></div>
+            </form>
+        </div></div>
+    </div>
+
+    <!-- reason dialog, shared by "void payment" and "cancel bill": action and title come from the button -->
+    <div class="modal fade" id="reasonModal" tabindex="-1" role="dialog" th:if="${canVoid or canCancel}">
+        <div class="modal-dialog" role="document"><div class="modal-content">
+            <form method="post" th:action="@{/expense/bills/none/cancel}">
+                <div class="modal-header"><h5 class="modal-title" id="reason-title">-</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <div class="form-group mb-0"><label for="reason" th:text="#{expense.reason}">Reason</label>
+                        <input id="reason" name="reason" type="text" maxlength="255" class="form-control" required autocomplete="off"></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-danger" th:text="#{expense.reason.confirm}">Confirm</button></div>
+            </form>
+        </div></div>
+    </div>
+</th:block>
+<th:block th:fragment="scripts"><th:block th:replace="~{expense/fragments :: assets}"/></th:block>
+</body>
+</html>

@@ -1,0 +1,20 @@
+<!-- expense/fragments.html : shared bits of the Expenses screens -->
+
+<!-- <option> list returned by the vendor typeahead (htmx); variables: options, selected -->
+<th:block th:fragment="vendorOptions">
+    <option value="" th:text="#{expense.vendor.choose}">Choose a vendor</option>
+    <option th:each="o : ${options}" th:value="${o.id()}" th:text="${o.name()}" th:selected="${selected != null and selected == o.id()}">Vendor</option>
+</th:block>
+
+<!-- bill status badge -->
+<span th:fragment="billBadge(status, overdue)">
+    <span class="badge" th:classappend="${status.name() == 'PAID'} ? 'badge-success' : (${status.name() == 'CANCELLED'} ? 'badge-secondary' : (${status.name() == 'PARTIALLY_PAID'} ? 'badge-info' : 'badge-warning'))"
+          th:text="#{|expense.bill.status.${status}|}">Unpaid</span>
+    <span class="badge badge-danger" th:if="${overdue}" th:text="#{expense.bill.overdue}">Overdue</span>
+</span>
+
+<!-- page assets -->
+<th:block th:fragment="assets">
+    <link rel="stylesheet" th:href="@{/assets/css/expense.css}">
+    <script th:src="@{/assets/js/expense.js}"></script>
+</th:block>

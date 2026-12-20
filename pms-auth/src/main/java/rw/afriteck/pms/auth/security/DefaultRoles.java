@@ -32,6 +32,11 @@ public final class DefaultRoles {
             "STOCK_ADJUSTMENT_POST", "STOCK_CONSUMPTION_POST", "STOCK_STOCKTAKE_COUNT",
             "STOCK_STOCKTAKE_APPROVE");
 
+    private static final Set<String> EXPENSE_ALL = Set.of(
+            "EXPENSE_VENDOR_VIEW", "EXPENSE_VENDOR_MANAGE", "EXPENSE_CATEGORY_MANAGE", "EXPENSE_BILL_VIEW",
+            "EXPENSE_BILL_RECORD", "EXPENSE_BILL_CANCEL", "EXPENSE_PAYMENT_RECORD", "EXPENSE_PAYMENT_VOID",
+            "EXPENSE_REPORT_VIEW");
+
     private static final Set<String> MANAGER_EXTRAS = Set.of(
             "HOTEL_PROFILE_VIEW", "HOTEL_BRANCH_VIEW", "STAFF_VIEW", "STAFF_MANAGE",
             "STAFF_PASSWORD_RESET", "STAFF_ROLE_VIEW");
@@ -45,7 +50,7 @@ public final class DefaultRoles {
             new DefaultRole(ADMIN, "Hotel administrator: every permission", true, null),
             new DefaultRole("MANAGER",
                     "Runs operations: restaurant, POS, credit, stock and staff management", false,
-                    union(RESTAURANT_ALL, POS_ALL, CREDIT_ALL, STOCK_ALL, MANAGER_EXTRAS)),
+                    union(RESTAURANT_ALL, POS_ALL, CREDIT_ALL, STOCK_ALL, EXPENSE_ALL, MANAGER_EXTRAS)),
             new DefaultRole("RESTAURANT_CASHIER",
                     "Takes orders, requests bills and records payments in the restaurant", false,
                     Set.of("RESTAURANT_SETUP_VIEW", "RESTAURANT_ORDER_PLACE", "RESTAURANT_BILL_VIEW",
@@ -65,5 +70,6 @@ public final class DefaultRoles {
                     Set.of("RESTAURANT_SETUP_VIEW", "RESTAURANT_BILL_VIEW", "POS_CATALOG_VIEW",
                             "POS_SESSION_VIEW", "POS_SALE_VIEW", "CREDIT_CUSTOMER_VIEW",
                             "CREDIT_RECEIVABLE_VIEW", "CREDIT_REPORT_VIEW", "STOCK_CATALOG_VIEW",
-                            "STOCK_VIEW", "STOCK_HISTORY_VIEW", "HOTEL_PROFILE_VIEW", "HOTEL_BRANCH_VIEW")));
+                            "STOCK_VIEW", "STOCK_HISTORY_VIEW", "HOTEL_PROFILE_VIEW", "HOTEL_BRANCH_VIEW",
+                            "EXPENSE_VENDOR_VIEW", "EXPENSE_BILL_VIEW", "EXPENSE_REPORT_VIEW")));
 }

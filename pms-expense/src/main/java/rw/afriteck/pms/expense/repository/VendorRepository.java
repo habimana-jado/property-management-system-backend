@@ -18,5 +18,9 @@ public interface VendorRepository extends JpaRepository<Vendor, UUID> {
 
     Page<Vendor> findByStatus(ERecordStatus status, Pageable pageable);
 
+    Page<Vendor> findByNameContainingIgnoreCase(String keyword, Pageable pageable);
+
+    Page<Vendor> findByStatusAndNameContainingIgnoreCase(ERecordStatus status, String keyword, Pageable pageable);
+
     List<Vendor> findTop20ByStatusAndNameContainingIgnoreCaseOrderByNameAsc(ERecordStatus status, String keyword);
 }

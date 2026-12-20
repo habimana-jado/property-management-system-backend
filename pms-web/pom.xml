@@ -54,7 +54,11 @@
             <artifactId>pms-credit</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- later steps add pms-expense here -->
+        <dependency>
+            <groupId>rw.afriteck.pms</groupId>
+            <artifactId>pms-expense</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

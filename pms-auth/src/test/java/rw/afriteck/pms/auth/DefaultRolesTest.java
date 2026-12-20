@@ -14,7 +14,7 @@ class DefaultRolesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"CREDIT_GRANT", "CREDIT_WRITE_OFF", "RESTAURANT_BILL_COMP", "RESTAURANT_BILL_VOID_ITEM",
-            "STOCK_STOCKTAKE_APPROVE", "STOCK_ADJUSTMENT_POST", "STOCK_WRITE_OFF_POST"})
+            "EXPENSE_CATEGORY_MANAGE", "EXPENSE_BILL_CANCEL", "EXPENSE_PAYMENT_VOID", "STOCK_STOCKTAKE_APPROVE", "STOCK_ADJUSTMENT_POST", "STOCK_WRITE_OFF_POST"})
     void sensitivePermissionsStayWithManagersAndAdmins(String permission) {
         List<String> holders = DefaultRoles.ALL.stream()
                 .filter(role -> !role.grantsEverything() && role.permissionCodes().contains(permission))

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'expensePayables')}">
+<head><title th:text="#{expense.payables.title}">Payables aging</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+                        <div class="card-title mb-0" th:text="#{expense.payables.title}">What we owe vendors</div>
+                        <form method="get" th:action="@{/expense/payables}" class="form-inline">
+                            <label class="mr-2" for="asOf" th:text="#{expense.payables.asOf}">As of</label>
+                            <input type="date" id="asOf" name="asOf" class="form-control mr-2" th:value="${asOf}">
+                            <button type="submit" class="btn btn-light"><i class="icon-magnifier"></i> <span th:text="#{setup.menu.searchBtn}">Search</span></button>
+                        </form>
+                    </div>
+                    <p class="pms-muted mt-2" th:text="#{expense.payables.hint}">Unpaid balances of vendor bills, by how many days past the due date they are. A bill without a due date counts as not yet due.</p>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr>
+                                <th th:text="#{expense.vendor}">Vendor</th>
+                                <th class="text-right" th:text="#{expense.aging.current}">Not due</th>
+                                <th class="text-right" th:text="#{expense.aging.d30}">1-30 days</th>
+                                <th class="text-right" th:text="#{expense.aging.d60}">31-60 days</th>
+                                <th class="text-right" th:text="#{expense.aging.d90}">61-90 days</th>
+                                <th class="text-right" th:text="#{expense.aging.over90}">Over 90</th>
+                                <th class="text-right" th:text="#{expense.total}">Total</th>
+                            </tr></thead>
+                            <tbody>
+                            <tr th:each="r : ${report.vendors()}">
+                                <td><a th:href="@{/expense/bills(vendorId=${r.vendorId()})}" th:text="${r.vendorName()}">Vendor</a></td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(r.totals().current(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(r.totals().days1To30(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(r.totals().days31To60(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(r.totals().days61To90(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:classappend="${r.totals().over90().signum() > 0} ? 'pos-variance'" th:text="${#numbers.formatDecimal(r.totals().over90(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right font-weight-bold" th:text="${#numbers.formatDecimal(r.totals().total(),1,'COMMA',2,'POINT')}">0.00</td>
+                            </tr>
+                            <tr th:if="${report.vendors().isEmpty()}"><td colspan="7" class="text-center pms-muted" th:text="#{expense.payables.none}">Nothing is owed.</td></tr>
+                            </tbody>
+                            <tfoot th:if="${!report.vendors().isEmpty()}"><tr class="font-weight-bold">
+                                <td th:text="#{expense.total}">Total</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(report.grandTotals().current(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(report.grandTotals().days1To30(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(report.grandTotals().days31To60(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(report.grandTotals().days61To90(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(report.grandTotals().over90(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(report.grandTotals().total(),1,'COMMA',2,'POINT')}">0.00</td>
+                            </tr></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="scripts"><th:block th:replace="~{expense/fragments :: assets}"/></th:block>
+</body>
+</html>

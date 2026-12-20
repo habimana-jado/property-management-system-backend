@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'expenseNewBill')}">
+<head><title th:text="#{expense.bill.new}">Record a bill</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-10">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{expense.bill.new}">Record a bill</div>
+                    <p class="pms-muted" th:text="#{expense.bill.new.hint}">One vendor invoice. A bill cannot be edited afterwards: if it is wrong, cancel it and enter it again.</p>
+                    <hr>
+                    <form th:action="@{/expense/bills}" th:object="${form}" method="post" id="bill-form" novalidate>
+                        <div class="alert alert-danger" th:if="${#fields.hasErrors('*')}">
+                            <p class="mb-0" th:each="e : ${#fields.detailedErrors()}" th:text="${e.global} ? ${e.message} : ${e.fieldName} + ': ' + ${e.message}"></p>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="col-md-5">
+                                <div class="form-group">
+                                    <label for="vendorId"><span th:text="#{expense.vendor}">Vendor</span><span class="text-warning"> *</span></label>
+                                    <input type="search" class="form-control mb-1" autocomplete="off" name="q" th:placeholder="#{expense.vendor.search}"
+                                           th:hx-get="@{/expense/vendors/options}" hx-trigger="keyup changed delay:300ms" hx-target="#vendorId" hx-swap="innerHTML">
+                                    <select class="form-control" id="vendorId" name="vendorId" th:errorclass="is-invalid" required>
+                                        <option value="" th:text="#{expense.vendor.choose}">Choose a vendor</option>
+                                        <option th:if="${form.vendorId != null and vendorLabel != null}" th:value="${form.vendorId}" th:text="${vendorLabel}" selected>Vendor</option>
+                                    </select>
+                                    <small class="form-text pms-muted"><a th:href="@{/expense/vendors/new}" target="_blank" th:text="#{expense.vendor.addNew}">New vendor</a></small>
+                                </div>
+                            </div>
+                            <div class="col-md-3"><div th:replace="~{fragments/form-fields :: input('vendorInvoiceNo', 'expense.bill.invoice', 'text', false, 'off')}"></div></div>
+                            <div class="col-md-4" th:if="${scope.hasChoice()}">
+                                <div class="form-group">
+                                    <label for="branchId" th:text="#{restaurant.branch}">Branch</label>
+                                    <select class="form-control" th:field="*{branchId}">
+                                        <option value="" th:text="#{expense.branch.hotelWide}">Whole hotel</option>
+                                        <option th:each="b : ${scope.branches()}" th:value="${b.id()}" th:text="${b.name()}">Main</option>
+                                    </select></div>
+                            </div>
+                            <div class="col-md-4" th:if="${scope.locked()}">
+                                <div class="form-group"><label th:text="#{restaurant.branch}">Branch</label>
+                                    <input type="text" class="form-control" th:value="${scope.lockedBranchName()}" readonly></div>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="col-md-3"><div th:replace="~{fragments/form-fields :: input('billDate', 'expense.bill.date', 'date', true, 'off')}"></div></div>
+                            <div class="col-md-3"><div th:replace="~{fragments/form-fields :: input('dueDate', 'expense.bill.due', 'date', false, 'off')}"></div></div>
+                            <div class="col-md-3"><div th:replace="~{fragments/form-fields :: input('taxAmount', 'expense.tax', 'number', false, 'off')}"></div></div>
+                            <div class="col-md-3"><div class="form-group"><label th:text="#{expense.bill.total}">Bill total</label>
+                                <div class="form-control-plaintext font-weight-bold" id="bill-total">0.00</div></div></div>
+                        </div>
+
+                        <!-- lines -->
+                        <div class="mb-2"><strong th:text="#{expense.lines}">Lines</strong></div>
+                        <div class="table-responsive">
+                            <table class="table table-sm" id="lines-table">
+                                <thead><tr>
+                                    <th th:text="#{expense.line.description}">Description</th>
+                                    <th style="width:22%" th:text="#{setup.menu.category}">Category</th>
+                                    <th style="width:10%" th:text="#{restaurant.qty}">Qty</th>
+                                    <th style="width:14%" th:text="#{expense.line.unitPrice}">Unit price</th>
+                                    <th style="width:12%" class="text-right" th:text="#{restaurant.lineTotal}">Total</th>
+                                    <th style="width:4%"></th>
+                                </tr></thead>
+                                <tbody id="lines-body">
+                                <tr class="bill-line" th:each="l, st : ${form.lines}">
+                                    <td><input type="text" class="form-control line-desc" maxlength="255" th:name="|lines[${st.index}].description|" th:value="${l.description}" autocomplete="off"></td>
+                                    <td><select class="form-control line-cat" th:name="|lines[${st.index}].categoryId|">
+                                        <option value="" th:text="#{setup.menu.category.choose}">Choose</option>
+                                        <option th:each="c : ${categories}" th:value="${c.id()}" th:text="${c.name()}" th:selected="${l.categoryId != null and l.categoryId == c.id()}">Rent</option>
+                                    </select></td>
+                                    <td><input type="number" step="0.001" min="0.001" class="form-control line-qty" th:name="|lines[${st.index}].quantity|" th:value="${l.quantity}"></td>
+                                    <td><input type="number" step="0.01" min="0" class="form-control line-price" th:name="|lines[${st.index}].unitPrice|" th:value="${l.unitPrice}"></td>
+                                    <td class="text-right line-total align-middle">0.00</td>
+                                    <td class="text-right"><button type="button" class="btn btn-sm btn-danger line-remove" th:title="#{pos.cart.remove}"><i class="zmdi zmdi-close"></i></button></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="button" class="btn btn-light btn-sm mb-3" id="line-add"><i class="zmdi zmdi-plus"></i> <span th:text="#{expense.line.add}">Add a line</span></button>
+
+                        <!-- template for new lines: the index is filled in by expense.js -->
+                        <template id="line-template">
+                            <tr class="bill-line">
+                                <td><input type="text" class="form-control line-desc" maxlength="255" name="lines[__i__].description" autocomplete="off"></td>
+                                <td><select class="form-control line-cat" name="lines[__i__].categoryId">
+                                    <option value="" th:text="#{setup.menu.category.choose}">Choose</option>
+                                    <option th:each="c : ${categories}" th:value="${c.id()}" th:text="${c.name()}">Rent</option>
+                                </select></td>
+                                <td><input type="number" step="0.001" min="0.001" class="form-control line-qty" name="lines[__i__].quantity" value="1"></td>
+                                <td><input type="number" step="0.01" min="0" class="form-control line-price" name="lines[__i__].unitPrice"></td>
+                                <td class="text-right line-total align-middle">0.00</td>
+                                <td class="text-right"><button type="button" class="btn btn-sm btn-danger line-remove"><i class="zmdi zmdi-close"></i></button></td>
+                            </tr>
+                        </template>
+
+                        <div class="form-group">
+                            <label for="notes" th:text="#{expense.notes}">Notes</label>
+                            <textarea class="form-control" rows="2" maxlength="500" th:field="*{notes}"></textarea>
+                        </div>
+
+                        <!-- paid on delivery -->
+                        <div class="border rounded p-3 mb-3" th:if="${canPayNow}">
+                            <div class="icheck-material-white">
+                                <input type="checkbox" th:field="*{payNow}"/>
+                                <label th:for="${#ids.prev('payNow')}" th:text="#{expense.paynow}">Paid on delivery</label></div>
+                            <div id="paynow-fields" class="mt-2">
+                                <div class="form-row">
+                                    <div class="col-md-3 mb-2"><label th:text="#{expense.pay.amount}">Amount paid</label>
+                                        <input type="number" step="0.01" min="0.01" class="form-control" th:field="*{payAmount}" th:placeholder="#{expense.pay.full}"></div>
+                                    <div class="col-md-3 mb-2"><label th:text="#{expense.pay.method}">Method</label>
+                                        <select class="form-control" th:field="*{payMethod}">
+                                            <option th:each="m : ${methods}" th:value="${m}" th:text="#{|payment.method.${m}|}">Cash</option></select></div>
+                                    <div class="col-md-3 mb-2"><label th:text="#{restaurant.payment.reference}">Reference</label>
+                                        <input type="text" class="form-control" maxlength="100" th:field="*{payReference}"></div>
+                                    <div class="col-md-3 mb-2"><label th:text="#{expense.pay.date}">Paid on</label>
+                                        <input type="date" class="form-control" th:field="*{paidOn}"></div>
+                                </div>
+                                <small class="pms-muted" th:text="#{expense.paynow.hint}">Leave the amount empty to pay the whole bill.</small>
+                            </div>
+                        </div>
+                        <div class="pms-muted mb-3" th:unless="${canPayNow}" th:text="#{expense.paylater.only}">This bill will be left unpaid.</div>
+
+                        <div class="form-group mt-3">
+                            <button type="submit" class="btn btn-light px-5" th:text="#{common.save}">Save</button>
+                            <a class="btn btn-light px-4 ml-2" th:href="@{/expense/bills}" th:text="#{common.cancel}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="scripts"><th:block th:replace="~{expense/fragments :: assets}"/></th:block>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'expenseSummary')}">
+<head><title th:text="#{expense.summary.title}">Expense summary</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+                        <div class="card-title mb-0" th:text="#{expense.summary.title}">Expense summary</div>
+                        <form method="get" th:action="@{/expense/summary}" class="form-inline">
+                            <input type="date" name="from" class="form-control mr-2" th:value="${from}" th:title="#{pos.sales.from}">
+                            <input type="date" name="to" class="form-control mr-2" th:value="${to}" th:title="#{pos.sales.to}">
+                            <button type="submit" class="btn btn-light"><i class="icon-magnifier"></i> <span th:text="#{setup.menu.searchBtn}">Search</span></button>
+                        </form>
+                    </div>
+                    <p class="pms-muted mt-2" th:text="#{expense.summary.hint}">Costs by bill date, whether paid or not. Cancelled bills are left out.</p>
+                    <div class="alert alert-warning" th:if="${error != null}" th:text="${error}">error</div>
+                    <hr>
+                    <th:block th:if="${report != null}">
+                        <div class="row text-center mb-3">
+                            <div class="col-6 col-md-3"><div class="pms-muted" th:text="#{expense.kind.COST_OF_GOODS}">Cost of goods</div>
+                                <h5 th:text="${#numbers.formatDecimal(report.costOfGoods(),1,'COMMA',2,'POINT')}">0.00</h5></div>
+                            <div class="col-6 col-md-3"><div class="pms-muted" th:text="#{expense.kind.OPERATING}">Operating</div>
+                                <h5 th:text="${#numbers.formatDecimal(report.operating(),1,'COMMA',2,'POINT')}">0.00</h5></div>
+                            <div class="col-6 col-md-3"><div class="pms-muted" th:text="#{expense.tax}">Tax</div>
+                                <h5 th:text="${#numbers.formatDecimal(report.tax(),1,'COMMA',2,'POINT')}">0.00</h5></div>
+                            <div class="col-6 col-md-3"><div class="pms-muted" th:text="#{expense.total}">Total</div>
+                                <h5 class="font-weight-bold" th:text="${#numbers.formatDecimal(report.grandTotal(),1,'COMMA',2,'POINT')}">0.00</h5></div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead><tr>
+                                    <th th:text="#{setup.menu.category}">Category</th>
+                                    <th th:text="#{expense.category.kind}">Kind</th>
+                                    <th style="width:35%"></th>
+                                    <th class="text-right" th:text="#{expense.total}">Total</th>
+                                </tr></thead>
+                                <tbody>
+                                <tr th:each="c : ${report.byCategory()}">
+                                    <td class="font-weight-bold" th:text="${c.categoryName()}">Rent</td>
+                                    <td th:text="#{|expense.kind.${c.kind()}|}">Operating</td>
+                                    <td><div class="exp-bar"><span th:style="|width:${percents.get(c.categoryId())}%|"></span></div></td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(c.total(),1,'COMMA',2,'POINT')}">0.00</td>
+                                </tr>
+                                <tr th:if="${report.byCategory().isEmpty()}"><td colspan="4" class="text-center pms-muted" th:text="#{expense.summary.none}">No expenses in this period.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="scripts"><th:block th:replace="~{expense/fragments :: assets}"/></th:block>
+</body>
+</html>

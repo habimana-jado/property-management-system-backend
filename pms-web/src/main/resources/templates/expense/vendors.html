@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'expenseVendors')}">
+<head><title th:text="#{expense.vendors.title}">Vendors</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{expense.vendors.title}">Vendors</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}" th:href="@{/expense/vendors/new}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{expense.vendor.new}">New vendor</span></a>
+                    </div>
+                    <hr>
+                    <form method="get" th:action="@{/expense/vendors}" class="mb-3">
+                        <div class="form-row">
+                            <div class="col-md-5 mb-2"><input type="search" name="q" class="form-control" th:value="${q}" autocomplete="off" th:placeholder="#{expense.vendor.search}"></div>
+                            <div class="col-md-3 mb-2">
+                                <select name="status" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{setup.menu.allStatus}">Any status</option>
+                                    <option value="ACTIVE" th:selected="${status == 'ACTIVE'}" th:text="#{common.active}">Active</option>
+                                    <option value="INACTIVE" th:selected="${status == 'INACTIVE'}" th:text="#{common.inactive}">Inactive</option>
+                                </select></div>
+                            <div class="col-md-2 mb-2"><button type="submit" class="btn btn-light btn-block"><i class="icon-magnifier"></i> <span th:text="#{setup.menu.searchBtn}">Search</span></button></div>
+                        </div>
+                    </form>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead><tr>
+                                <th th:text="#{setup.col.name}">Name</th>
+                                <th th:text="#{credit.col.phone}">Phone</th>
+                                <th th:text="#{expense.vendor.tin}">TIN</th>
+                                <th th:text="#{setup.col.status}">Status</th>
+                                <th></th>
+                            </tr></thead>
+                            <tbody>
+                            <th:block th:each="v : ${page.content()}"><tr th:replace="~{::row}"></tr></th:block>
+                            <tr th:if="${page.content().isEmpty()}"><td colspan="5" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div th:replace="~{credit/fragments :: pager(${page})}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="scripts"><th:block th:replace="~{expense/fragments :: assets}"/></th:block>
+
+<!-- one row; also returned alone after activate / deactivate (variable "v", flags canManage, canRecord, canSeeBills) -->
+<tr th:fragment="row" th:id="|vendor-${v.id()}|">
+    <td class="font-weight-bold" th:text="${v.name()}">Vendor</td>
+    <td th:text="${v.phone()} ?: '-'">-</td>
+    <td th:text="${v.tinNumber()} ?: '-'">-</td>
+    <td>
+        <span class="badge badge-success" th:if="${v.status().name() == 'ACTIVE'}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${v.status().name() == 'ACTIVE'}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <a class="btn btn-sm btn-light" th:if="${canSeeBills}" th:href="@{/expense/bills(vendorId=${v.id()})}" th:title="#{expense.vendor.bills}"><i class="zmdi zmdi-receipt"></i></a>
+        <a class="btn btn-sm btn-light" th:if="${canRecord and v.status().name() == 'ACTIVE'}" th:href="@{/expense/bills/new(vendorId=${v.id()})}" th:title="#{expense.bill.new}"><i class="zmdi zmdi-plus"></i></a>
+        <th:block th:if="${canManage}">
+            <a class="btn btn-sm btn-light" th:href="@{/expense/vendors/{id}/edit(id=${v.id()})}" th:title="#{common.edit}"><i class="zmdi zmdi-edit"></i></a>
+            <form class="d-inline" method="post" th:if="${v.status().name() == 'ACTIVE'}" th:action="@{/expense/vendors/{id}/deactivate(id=${v.id()})}" th:hx-post="@{/expense/vendors/{id}/deactivate(id=${v.id()})}"
+                  th:hx-confirm="#{expense.vendor.confirm.deactivate}" hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-danger" th:title="#{setup.deactivate}"><i class="zmdi zmdi-block"></i></button></form>
+            <form class="d-inline" method="post" th:unless="${v.status().name() == 'ACTIVE'}" th:action="@{/expense/vendors/{id}/activate(id=${v.id()})}" th:hx-post="@{/expense/vendors/{id}/activate(id=${v.id()})}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-success" th:title="#{setup.activate}"><i class="zmdi zmdi-check"></i></button></form>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>
