@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockRecipes')}">
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'stockRecipes')}">
 <head><title th:text="#{stock.recipe.title}">Recipe</title></head>
 <body>
 <th:block th:fragment="content">

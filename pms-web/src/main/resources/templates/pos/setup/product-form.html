@@ -105,9 +105,25 @@
             if (!form) return;
             var track = form.querySelector('input[name="trackInventory"][type="checkbox"]');
             var panel = document.getElementById('stock-link');
+            var sel = document.getElementById('stockItemId');
+            var search = panel.querySelector('input[hx-get]');
             function refresh() { panel.style.display = track && track.checked ? '' : 'none'; }
-            form.addEventListener('change', refresh);
+            // The stock item list starts with the first matches instead of being empty; typing still narrows it (typeahead).
+            function preload() {
+                if (!(track && track.checked) || !sel || !search || sel.getAttribute('data-loaded') || typeof htmx === 'undefined') return;
+                sel.setAttribute('data-loaded', '1');
+                var keepValue = sel.value;
+                var keepText = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : '';
+                htmx.ajax('GET', search.getAttribute('hx-get'), {target: '#stockItemId', swap: 'innerHTML', values: {selected: keepValue}})
+                    .then(function () {
+                        if (keepValue && !sel.querySelector('option[value="' + keepValue + '"]')) {
+                            sel.add(new Option(keepText, keepValue, true, true));   // keep the linked item even if it is not in the first matches
+                        }
+                    });
+            }
+            form.addEventListener('change', function () { refresh(); preload(); });
             refresh();
+            preload();
         })();
     </script>
 </th:block>

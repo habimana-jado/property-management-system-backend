@@ -132,8 +132,30 @@
                 pickItem.style.display = byRecipe ? 'none' : '';
                 pickRecipe.style.display = byRecipe ? '' : 'none';
             }
-            form.addEventListener('change', refresh);
+            // The pickers start with the first matches instead of an empty list; typing still narrows them (typeahead).
+            function preload(box, selectId, source) {
+                var input = box.querySelector('input[hx-get]');
+                var sel = document.getElementById(selectId);
+                if (!input || !sel || sel.getAttribute('data-loaded') || typeof htmx === 'undefined') return;
+                sel.setAttribute('data-loaded', '1');
+                var keepValue = sel.value;
+                var keepText = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : '';
+                htmx.ajax('GET', input.getAttribute('hx-get'), {target: '#' + selectId, swap: 'innerHTML', values: {source: source, selected: keepValue}})
+                    .then(function () {
+                        if (keepValue && !sel.querySelector('option[value="' + keepValue + '"]')) {
+                            sel.add(new Option(keepText, keepValue, true, true));   // keep the currently linked item even if it is not in the first matches
+                        }
+                    });
+            }
+            function load() {
+                if (!(track && track.checked)) return;
+                var recipe = form.querySelector('input[name="stockSource"]:checked');
+                if (recipe && recipe.value === 'RECIPE') preload(pickRecipe, 'recipeId', 'RECIPE');
+                else preload(pickItem, 'stockItemId', 'ITEM');
+            }
+            form.addEventListener('change', function () { refresh(); load(); });
             refresh();
+            load();
         })();
     </script>
 </th:block>
