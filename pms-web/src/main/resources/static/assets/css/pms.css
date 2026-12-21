@@ -113,3 +113,24 @@ select.form-control option, .modal-content select option { color: #212529; backg
 .pms-staged .pms-line-main { flex: 1; min-width: 0; }
 .pms-staged .pms-line-remarks { display: block; font-size: .8rem; opacity: .7; overflow-wrap: anywhere; }
 .pms-staged .pms-line-total { white-space: nowrap; opacity: .85; }
+
+/* ---------- sticky footer ----------
+   The theme positions the footer absolutely at the bottom of #wrapper, whose height is only as tall as the content,
+   so on a short page the footer floated up the screen. The wrapper is now at least one screen high and the footer is
+   the last item of a column: the content takes the free space and pushes the footer to the bottom, on every screen. */
+#wrapper { min-height: 100vh; display: flex; flex-direction: column; }
+#wrapper > .content-wrapper { flex: 1 0 auto; padding-bottom: 20px; }
+#wrapper > .footer { position: static; flex-shrink: 0; left: auto; right: auto; bottom: auto; margin-left: 250px; }
+/* the theme has its own, more specific "#wrapper.toggled .footer" rule that sets position:absolute: override it too */
+#wrapper.toggled > .footer { position: static; left: auto; right: auto; bottom: auto; margin-left: 0; }
+@media (max-width: 1024px) {
+    #wrapper > .footer { margin-left: 0; }
+}
+
+/* ---------- sign-in pages ----------
+   The theme gives the card a fixed width of 24rem (wider than a small phone, hence the sideways scrolling) and
+   leaves it near the top. The page is now a full-height column that centres the card both ways, and the card
+   never grows beyond the screen. */
+#wrapper.auth-wrapper { align-items: center; justify-content: center; padding: 1rem; }
+.auth-wrapper .card-authentication1 { width: 24rem; max-width: 100%; margin: 0 !important; }
+.auth-wrapper .card-authentication1 .alert { padding: .6rem .9rem; margin-bottom: 1rem; border-radius: .3rem; overflow-wrap: anywhere; }
