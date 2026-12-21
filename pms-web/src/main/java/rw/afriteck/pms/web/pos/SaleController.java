@@ -15,9 +15,7 @@ import rw.afriteck.pms.common.enums.EPaymentMethod;
 import rw.afriteck.pms.common.enums.ERecordStatus;
 import rw.afriteck.pms.common.exception.BusinessException;
 import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
-import rw.afriteck.pms.credit.dtos.CreditCustomerResponse;
 import rw.afriteck.pms.credit.security.CreditPermissions;
-import rw.afriteck.pms.credit.service.CreditCustomerService;
 import rw.afriteck.pms.pos.dtos.*;
 import rw.afriteck.pms.pos.enums.ESaleStatus;
 import rw.afriteck.pms.pos.security.PosPermissions;
@@ -59,7 +57,6 @@ class SaleController {
     private final POSTerminalService terminals;
     private final POSProductService products;
     private final POSProductCategoryService categories;
-    private final CreditCustomerService creditCustomers;
     private final HotelService hotels;
     private final StaffNames staffNames;
     private final UiUser uiUser;
@@ -88,6 +85,7 @@ class SaleController {
             model.addAttribute("paymentMethods", EPaymentMethod.values());
             model.addAttribute("canCredit", uiUser.has(PosPermissions.Code.SALE_CREATE) && uiUser.has(CreditPermissions.Code.GRANT));
             model.addAttribute("defaultDue", LocalDate.now().plusDays(DEFAULT_CREDIT_DAYS));
+            model.addAttribute("canNewCustomer", uiUser.has(CreditPermissions.Code.CUSTOMER_MANAGE));
         }
         return "pos/sell";
     }
@@ -198,21 +196,6 @@ class SaleController {
         } catch (BusinessException e) {
             return flash(ra, Flash.errorText(e.getMessage()), "/pos/sales/" + saleId);
         }
-    }
-
-    /** Looks a credit customer up by phone number for the credit tab of the payment dialog. */
-    @GetMapping("/customers/lookup")
-    @PreAuthorize(PosPermissions.Has.COMPLETE_ON_CREDIT)
-    String lookupCustomer(@RequestParam(required = false) String phone, Model model) {
-        if (phone != null && !phone.isBlank()) {
-            try {
-                CreditCustomerResponse customer = creditCustomers.findByPhone(phone.trim());
-                model.addAttribute("customer", customer);
-            } catch (BusinessException e) {
-                model.addAttribute("lookupError", e.getMessage());
-            }
-        }
-        return "pos/sell :: customer";
     }
 
     // ------------------------------------------------------------------ receipt

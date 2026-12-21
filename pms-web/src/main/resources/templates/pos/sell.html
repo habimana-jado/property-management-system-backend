@@ -110,26 +110,44 @@
                         </form>
                     </div>
 
-                    <!-- on credit -->
+                    <!-- on credit: the customer, the due date and what is paid now; the rest becomes the customer's debt -->
                     <div class="tab-pane fade" id="pay-credit" th:if="${canCredit}">
-                        <form method="post" id="credit-form" th:action="@{/pos/sales/{id}/pay-credit(id=${sale.id()})}">
-                            <p class="pms-muted" th:text="#{pos.credit.help}">Find the customer by phone number. What is not paid now becomes a debt.</p>
-                            <div class="form-row">
-                                <div class="col-md-8 mb-2"><input type="tel" id="credit-phone" name="phone" class="form-control" autocomplete="off" th:placeholder="#{pos.credit.phone}"></div>
-                                <div class="col-md-4 mb-2"><button type="button" class="btn btn-light btn-block" th:hx-get="@{/pos/customers/lookup}" hx-include="#credit-phone"
-                                                                  hx-target="#credit-customer" hx-swap="innerHTML">
-                                    <i class="zmdi zmdi-search"></i> <span th:text="#{pos.credit.find}">Find</span></button></div>
+                        <form method="post" id="credit-form" th:action="@{/pos/sales/{id}/pay-credit(id=${sale.id()})}"
+                              th:attr="data-msg-choose=#{pos.credit.why.choose},data-msg-paidAll=#{pos.credit.why.paidAll},data-msg-exceeds=#{pos.credit.why.exceeds},data-msg-empty=#{pos.credit.why.empty},data-msg-available=#{pos.credit.why.available}">
+                            <p class="pms-muted" th:text="#{pos.credit.help}">Choose the customer. What is not paid now becomes a debt of the customer.</p>
+                            <div class="form-group mb-2">
+                                <div th:replace="~{credit/fragments :: customerPicker('pos-credit-customer')}"></div>
+                                <small class="form-text pms-muted" id="credit-available"></small>
+                                <small class="form-text pms-muted" th:if="${canNewCustomer}">
+                                    <a th:href="@{/credit/customers/new}" target="_blank" rel="noopener" th:text="#{restaurant.credit.newCustomer}">New customer</a></small>
                             </div>
-                            <div id="credit-customer" class="mb-2"></div>
-                            <div class="form-row">
-                                <div class="col-md-4 mb-2"><label for="credit-due" th:text="#{pos.credit.due}">Due date</label>
-                                    <input type="date" id="credit-due" name="dueDate" class="form-control" required th:value="${defaultDue}" th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"></div>
-                                <div class="col-md-3 mb-2"><label for="credit-method" th:text="#{pos.credit.upfront}">Paid now</label>
-                                    <select id="credit-method" name="method" class="form-control">
+                            <div class="form-group mb-2">
+                                <label for="credit-due" th:text="#{pos.credit.due}">Due date</label>
+                                <input type="date" id="credit-due" name="dueDate" class="form-control" required th:value="${defaultDue}" th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}">
+                            </div>
+
+                            <div class="d-flex align-items-center flex-wrap mb-1">
+                                <strong class="mr-3" th:text="#{pos.credit.upfront}">Paid now</strong>
+                                <button type="button" class="btn btn-sm btn-light mr-1" id="credit-half"><i class="zmdi zmdi-chart-donut"></i> <span th:text="#{pos.credit.half}">Half now</span></button>
+                                <button type="button" class="btn btn-sm btn-light" id="credit-none" th:text="#{pos.credit.none}">Nothing now</button>
+                            </div>
+                            <div class="form-row credit-tender" th:each="i : ${#numbers.sequence(0, 1)}">
+                                <div class="col-md-3 mb-2">
+                                    <select class="form-control credit-method" th:name="|tenders[${i}].method|">
                                         <option th:each="m : ${paymentMethods}" th:value="${m}" th:text="#{|payment.method.${m}|}">Cash</option></select></div>
-                                <div class="col-md-5 mb-2"><label for="credit-amount" th:text="#{restaurant.payment.amount}">Amount</label>
-                                    <input type="number" step="0.01" min="0" id="credit-amount" name="amount" class="form-control" th:placeholder="#{pos.credit.upfront.hint}"></div>
+                                <div class="col-md-4 mb-2">
+                                    <input type="number" step="0.01" min="0" class="form-control credit-amount" th:name="|tenders[${i}].amount|" th:placeholder="#{restaurant.payment.amount}"></div>
+                                <div class="col-md-5 mb-2">
+                                    <input type="text" maxlength="100" class="form-control" th:name="|tenders[${i}].reference|" th:placeholder="#{restaurant.payment.reference}"></div>
                             </div>
+
+                            <div class="pos-pay-summary">
+                                <div><span th:text="#{restaurant.total}">Total</span>: <strong id="credit-total">0.00</strong></div>
+                                <div><span th:text="#{pos.credit.paidNow}">Paid now</span>: <strong id="credit-paid">0.00</strong></div>
+                                <div><span th:text="#{pos.credit.left}">Left on credit</span>: <strong id="credit-left">0.00</strong></div>
+                            </div>
+                            <div class="text-warning mt-2" id="credit-reason" aria-live="polite"></div>
+
                             <div class="text-right mt-2">
                                 <button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
                                 <button type="submit" class="btn btn-success px-4" id="credit-submit" disabled><i class="zmdi zmdi-check"></i> <span th:text="#{pos.credit.confirm}">Complete on credit</span></button>
@@ -238,21 +256,6 @@
     </div>
 </div>
 
-<!-- credit customer card (htmx fragment; variables: customer or lookupError) -->
-<th:block th:fragment="customer">
-    <div class="alert alert-warning mb-0" th:if="${lookupError != null}" th:text="${lookupError}">Customer not found</div>
-    <div th:if="${customer != null}" class="pos-customer">
-        <div><strong th:text="${customer.fullName()}">Jane</strong> <span class="pms-muted" th:text="${customer.phoneNumber()}">+250...</span></div>
-        <div class="pms-muted">
-            <span th:text="#{pos.credit.limit(${#numbers.formatDecimal(customer.creditLimit(),1,'COMMA',2,'POINT')})}">Limit</span> -
-            <span th:text="#{pos.credit.owes(${#numbers.formatDecimal(customer.outstandingBalance(),1,'COMMA',2,'POINT')})}">Owes</span> -
-            <strong th:text="#{pos.credit.available(${#numbers.formatDecimal(customer.availableCredit(),1,'COMMA',2,'POINT')})}">Available</strong>
-        </div>
-        <div class="text-warning" th:unless="${customer.creditAllowed()}" th:text="#{pos.credit.notAllowed}">Credit is not allowed for this customer.</div>
-        <input type="hidden" name="customerId" th:if="${customer.creditAllowed()}" th:value="${customer.id()}" form="credit-form" id="credit-customer-id">
-    </div>
-</th:block>
-
-<th:block th:fragment="scripts"><th:block th:replace="~{pos/fragments :: assets}"/></th:block>
+<th:block th:fragment="scripts"><th:block th:replace="~{pos/fragments :: assets}"/><script th:src="@{/assets/js/credit-picker.js}"></script></th:block>
 </body>
 </html>

@@ -220,7 +220,7 @@ class CreditCustomerController {
     private static CustomerOption option(CreditCustomerResponse c) {
         boolean usable = c.creditAllowed() && c.availableCredit().signum() > 0;
         String label = c.fullName() + " - " + c.phoneNumber() + " - " + money(c.availableCredit());
-        return new CustomerOption(c.id(), usable ? label : label + " (no credit)", usable);
+        return new CustomerOption(c.id(), usable ? label : label + " (no credit)", usable, c.availableCredit());
     }
 
     private static String money(BigDecimal v) {

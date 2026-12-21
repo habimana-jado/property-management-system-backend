@@ -60,12 +60,20 @@ class PosWebRulesTest {
     void credit_form_without_an_upfront_amount_has_no_tender() {
         CreditPayForm form = new CreditPayForm();
         form.setDueDate(LocalDate.now().plusDays(30));
+        form.getTenders().add(line(EPaymentMethod.CASH, null, null));
 
         assertThat(form.tenderRequests()).isEmpty();
+    }
 
-        form.setAmount(new BigDecimal("250.00"));
-        form.setMethod(EPaymentMethod.CASH);
-        assertThat(form.tenderRequests()).hasSize(1);
+    @Test
+    void credit_form_accepts_a_part_payment_in_two_methods() {
+        CreditPayForm form = new CreditPayForm();
+        form.getTenders().add(line(EPaymentMethod.CASH, "300.00", null));
+        form.getTenders().add(line(EPaymentMethod.MOBILE_MONEY, "200.00", "MM-7"));
+
+        assertThat(form.tenderRequests()).hasSize(2);
+        assertThat(form.tenderRequests().stream().map(TenderRequest::amount).reduce(BigDecimal.ZERO, BigDecimal::add))
+                .isEqualByComparingTo("500.00");
     }
 
     private static POSSaleSummaryResponse sale(ESaleStatus status, String total) {

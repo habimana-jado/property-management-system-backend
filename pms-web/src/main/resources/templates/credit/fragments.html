@@ -4,7 +4,7 @@
 <!-- <option> list returned by the customer picker (htmx). Customers that cannot take more credit are listed but disabled. -->
 <th:block th:fragment="options">
     <option value="" th:text="#{credit.picker.choose}">- choose a customer -</option>
-    <option th:each="o : ${options}" th:value="${o.id()}" th:text="${o.label()}" th:disabled="${!o.usable()}">Mary - +250788000000 - 50,000.00</option>
+    <option th:each="o : ${options}" th:value="${o.id()}" th:text="${o.label()}" th:disabled="${!o.usable()}" th:attr="data-available=${o.available()}">Mary - +250788000000 - 50,000.00</option>
 </th:block>
 
 <!-- Customer picker: type to narrow, the first matches are loaded when it first appears (credit-picker.js).

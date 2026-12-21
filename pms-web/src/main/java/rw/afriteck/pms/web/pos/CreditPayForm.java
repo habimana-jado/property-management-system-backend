@@ -1,22 +1,24 @@
 package rw.afriteck.pms.web.pos;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.format.annotation.DateTimeFormat;
-import rw.afriteck.pms.common.enums.EPaymentMethod;
 import rw.afriteck.pms.pos.dtos.TenderRequest;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Closing a sale on credit: the customer, the due date and an optional up-front payment. */
+/**
+ * Closing a sale on credit: the customer, the due date and what is paid now (none, part, in one or two methods).
+ * Whatever is not paid now becomes the customer's debt; the service checks the credit limit and that something
+ * is really left on credit.
+ */
 @Getter
 @Setter
 public class CreditPayForm {
@@ -29,18 +31,14 @@ public class CreditPayForm {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate dueDate;
 
-    private EPaymentMethod method = EPaymentMethod.CASH;
+    @Valid
+    @Size(max = 5)
+    private List<PayForm.Line> tenders = new ArrayList<>();
 
-    @DecimalMin("0.00")
-    @Digits(integer = 8, fraction = 2)
-    private BigDecimal amount;
-
-    @Size(max = 100)
-    private String reference;
-
+    /** The lines that carry an amount, as service requests. */
     public List<TenderRequest> tenderRequests() {
-        if (amount == null || amount.signum() <= 0) return List.of();
-        String ref = reference == null || reference.isBlank() ? null : reference.trim();
-        return List.of(new TenderRequest(method == null ? EPaymentMethod.CASH : method, amount, ref));
+        PayForm paid = new PayForm();
+        paid.setTenders(tenders);
+        return paid.tenderRequests();
     }
 }

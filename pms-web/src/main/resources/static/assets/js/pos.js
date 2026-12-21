@@ -138,14 +138,58 @@
             recalc();
         });
 
-        // credit tab: the sale can be completed only once a customer who may buy on credit has been found
-        var creditArea = document.getElementById('credit-customer');
-        var creditSubmit = document.getElementById('credit-submit');
-        if (creditArea && creditSubmit) {
-            document.body.addEventListener('htmx:afterSwap', function (e) {
-                if (e.detail.target === creditArea) {
-                    creditSubmit.disabled = !document.getElementById('credit-customer-id');
-                }
+        // ---- credit tab ----
+        // One function decides everything from the current state, so it cannot get out of step with the screen:
+        // customer chosen and allowed, something paid now but not everything, and what is left within the credit.
+        var creditForm = document.getElementById('credit-form');
+        if (creditForm) {
+            var picker = document.getElementById('pos-credit-customer');
+            var cAmounts = Array.prototype.slice.call(creditForm.querySelectorAll('.credit-amount'));
+            var cSubmit = document.getElementById('credit-submit');
+            var cReason = document.getElementById('credit-reason');
+            var cAvail = document.getElementById('credit-available');
+            var cTotal = document.getElementById('credit-total');
+            var cPaid = document.getElementById('credit-paid');
+            var cLeft = document.getElementById('credit-left');
+            var cTotalCents = 0;
+            var msg = function (k) { return creditForm.getAttribute('data-msg-' + k) || ''; };
+
+            var creditRefresh = function () {
+                var opt = picker && picker.selectedIndex > 0 ? picker.options[picker.selectedIndex] : null;
+                var available = opt && opt.getAttribute('data-available') !== null ? cents(opt.getAttribute('data-available')) : null;
+                var paid = 0;
+                cAmounts.forEach(function (a) { paid += cents(a.value); });
+                var left = cTotalCents - paid;
+
+                cTotal.textContent = money(cTotalCents);
+                cPaid.textContent = money(paid);
+                cLeft.textContent = money(Math.max(left, 0));
+                cAvail.textContent = opt && available !== null ? msg('available') + ' ' + money(available) : '';
+
+                var reason = '';
+                if (!opt || !opt.value) reason = msg('choose');
+                else if (paid >= cTotalCents) reason = msg('paidAll');
+                else if (available !== null && left > available) reason = msg('exceeds') + ' ' + money(left - available);
+                else if (cTotalCents <= 0) reason = msg('empty');
+                cReason.textContent = reason;
+                cSubmit.disabled = reason !== '';
+            };
+
+            var setPaid = function (value) {
+                cAmounts.forEach(function (a, i) { a.value = i === 0 && value > 0 ? (value / 100).toFixed(2) : ''; });
+                creditRefresh();
+            };
+
+            document.getElementById('credit-half').addEventListener('click', function () { setPaid(Math.round(cTotalCents / 2)); });
+            document.getElementById('credit-none').addEventListener('click', function () { setPaid(0); });
+            creditForm.addEventListener('input', creditRefresh);
+            creditForm.addEventListener('change', creditRefresh);
+            // the picker list is replaced by htmx while the user types or when it first loads
+            if (picker) picker.addEventListener('htmx:afterSwap', creditRefresh);
+            window.jQuery(payModal).on('show.bs.modal', function () {
+                cTotalCents = currentTotal();
+                cAmounts.forEach(function (a) { a.value = ''; });
+                creditRefresh();
             });
         }
     }
