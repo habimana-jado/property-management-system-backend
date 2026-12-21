@@ -1,5 +1,14 @@
 package rw.afriteck.pms.restaurant.service.impl;
 
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import rw.afriteck.pms.property.model.HotelBranch;
+import rw.afriteck.pms.restaurant.model.Restaurant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -213,6 +222,70 @@ public class TableBillServiceImpl implements TableBillService {
                 .findByTableBillIdAndStatus(bill.getId(), ETableBillItemStatus.ACTIVE);
 
         return tableBillResponseMapper.toTableBillResponse(bill, bill.getTableMaster(), items, BigDecimal.ZERO, bill.getTotalAmount());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<BillSummaryResponse> searchBills(BillSearchCriteria criteria, Pageable pageable) {
+        Optional<UUID> restricted = branchAccess.restrictedBranchId();
+        String text = criteria.billNo() == null ? null : criteria.billNo().trim().toLowerCase();
+
+        Specification<TableBill> spec = (root, query, cb) -> {
+            Join<TableBill, TableMaster> table = root.join("tableMaster");
+            Join<TableMaster, Restaurant> restaurant = table.join("restaurant");
+            Join<Restaurant, HotelBranch> branch = restaurant.join("hotelBranch");
+            List<Predicate> where = new ArrayList<>();
+            if (restricted.isPresent()) {
+                where.add(cb.equal(branch.get("id"), restricted.get()));        // the token decides, never the request
+            } else if (criteria.branchId() != null) {
+                where.add(cb.equal(branch.get("id"), criteria.branchId()));
+            }
+            if (criteria.restaurantId() != null) where.add(cb.equal(restaurant.get("id"), criteria.restaurantId()));
+            if (criteria.status() != null) where.add(cb.equal(root.get("billStatus"), criteria.status()));
+            if (criteria.from() != null) where.add(cb.greaterThanOrEqualTo(root.get("createdAt"), criteria.from()));
+            if (criteria.to() != null) where.add(cb.lessThan(root.get("createdAt"), criteria.to()));
+            if (text != null && !text.isEmpty()) {
+                where.add(cb.like(cb.lower(root.get("billNo")), "%" + text.replace("%", "").replace("_", "") + "%"));
+            }
+            return cb.and(where.toArray(new Predicate[0]));
+        };
+
+        Pageable newestFirst = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "createdAt"));
+        return tableBillRepo.findAll(spec, newestFirst).map(bill -> new BillSummaryResponse(
+                bill.getId(), bill.getBillNo(), bill.getBillStatus(),
+                bill.getTableMaster().getRestaurant().getRestaurantName(), bill.getTableMaster().getTableNumber(),
+                bill.getTotalAmount(), paymentService.sumPaidAmount(bill.getId(), EPayableType.TABLE_BILL), bill.getCreatedAt()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BillDetailResponse getBillDetail(UUID tableBillId) {
+        TableBill bill = tableBillRepo.findById(tableBillId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bill", tableBillId));
+        branchAccess.require(bill);
+
+        TableMaster table = bill.getTableMaster();
+        BigDecimal paid = paymentService.sumPaidAmount(bill.getId(), EPayableType.TABLE_BILL);
+        boolean open = bill.getBillStatus() == EBillStatus.OPEN || bill.getBillStatus() == EBillStatus.BILL_REQUESTED
+                || bill.getBillStatus() == EBillStatus.PARTIALLY_PAID;
+        BigDecimal remaining = open ? bill.getTotalAmount().subtract(paid).max(BigDecimal.ZERO) : BigDecimal.ZERO;
+
+        List<BillItemRecord> items = tableBillItemRepo.findByTableBillIdOrderByCreatedAtAsc(bill.getId()).stream()
+                .map(i -> new BillItemRecord(i.getId(), i.getMenuMaster() == null ? "-" : i.getMenuMaster().getMenuItemName(),
+                        i.getTransactionQuantity(), i.getUnitPriceAtOrderTime(), i.getLineTotal(), i.getRemarks(),
+                        i.getStatus() == ETableBillItemStatus.VOIDED, i.getVoidReason(), i.getVoidedAt()))
+                .toList();
+
+        return new BillDetailResponse(bill.getId(), bill.getBillNo(), bill.getBillStatus(),
+                table.getRestaurant().getRestaurantName(), table.getId(), table.getTableNumber(), bill.getCreatedAt(),
+                bill.getSubtotal(), bill.getTaxAmount(), bill.getDiscountAmount(), bill.getTotalAmount(), paid, remaining,
+                bill.getCompReason(), bill.getCompAuthorizedBy(), bill.getCompedAt(),
+                billNoOf(bill.getMergedIntoBillId()), billNoOf(bill.getSplitFromBillId()),
+                items, paymentService.listPayments(bill.getId(), EPayableType.TABLE_BILL));
+    }
+
+    private String billNoOf(UUID billId) {
+        return billId == null ? null : tableBillRepo.findById(billId).map(TableBill::getBillNo).orElse(null);
     }
 
     public List<CombinedBillLineResponse> combineForBillSnapshot(List<TableBillItem> items) {

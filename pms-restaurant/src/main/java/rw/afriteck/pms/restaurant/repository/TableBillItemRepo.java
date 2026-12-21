@@ -18,4 +18,7 @@ public interface TableBillItemRepo extends JpaRepository<TableBillItem, UUID> {
     List<TableBillItem> findByTableBillIdAndStatus(UUID tableBillId, ETableBillItemStatus status);
 
     long countByTableBillId(UUID tableBillId);
+
+    /** All lines of a bill in the order they were entered, voided ones included (history screens). */
+    List<TableBillItem> findByTableBillIdOrderByCreatedAtAsc(UUID tableBillId);
 }

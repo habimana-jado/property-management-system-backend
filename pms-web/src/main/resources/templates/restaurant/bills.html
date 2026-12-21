@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'bills')}">
+<head><title th:text="#{restaurant.history.title}">Bill history</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{restaurant.history.title}">Bill history</div>
+                    <hr>
+                    <form method="get" th:action="@{/restaurant/bills}" class="mb-3">
+                        <div class="form-row">
+                            <div class="col-md-2 mb-2" th:unless="${branchLocked or branches.size() <= 1}">
+                                <select name="branchId" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{restaurant.history.allBranches}">All branches</option>
+                                    <option th:each="b : ${branches}" th:value="${b.id()}" th:text="${b.name()}"
+                                            th:selected="${branch != null and branch.id() == b.id()}">Main</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2" th:if="${!restaurants.isEmpty()}">
+                                <select name="restaurantId" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{restaurant.history.allRestaurants}">All restaurants</option>
+                                    <option th:each="r : ${restaurants}" th:value="${r.id()}" th:text="${r.restaurantName()}"
+                                            th:selected="${restaurantId != null and restaurantId == r.id()}">Lakeside</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <select name="status" class="form-control" onchange="this.form.submit()">
+                                    <option value="" th:text="#{restaurant.history.allStatuses}">All statuses</option>
+                                    <option th:each="t : ${statuses}" th:value="${t}" th:text="#{${'bill.status.' + t}}"
+                                            th:selected="${status != null and status == t}">Open</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <select name="range" class="form-control" onchange="this.form.submit()" th:disabled="${typedDates}">
+                                    <option value="today" th:selected="${range == 'today'}" th:text="#{restaurant.history.range.today}">Today</option>
+                                    <option value="7" th:selected="${range == '7'}" th:text="#{restaurant.history.range.7}">Last 7 days</option>
+                                    <option value="30" th:selected="${range == '30'}" th:text="#{restaurant.history.range.30}">Last 30 days</option>
+                                    <option value="all" th:selected="${range == 'all'}" th:text="#{restaurant.history.range.all}">All time</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2"><input type="date" name="from" class="form-control" th:value="${typedDates ? from : null}" th:title="#{restaurant.history.from}"></div>
+                            <div class="col-md-2 mb-2"><input type="date" name="to" class="form-control" th:value="${typedDates ? to : null}" th:title="#{restaurant.history.to}"></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="col-md-4 mb-2"><input type="search" name="q" class="form-control" th:value="${q}" autocomplete="off" th:placeholder="#{restaurant.history.search}"></div>
+                            <div class="col-md-1 mb-2"><button type="submit" class="btn btn-light btn-block" th:title="#{setup.menu.searchBtn}"><i class="icon-magnifier"></i></button></div>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{restaurant.history.col.billNo}">Bill</th>
+                                <th scope="col" th:text="#{restaurant.history.col.opened}">Opened</th>
+                                <th scope="col" th:text="#{restaurant.history.col.restaurant}">Restaurant</th>
+                                <th scope="col" th:text="#{restaurant.history.col.table}">Table</th>
+                                <th scope="col" class="text-right" th:text="#{restaurant.history.col.total}">Total</th>
+                                <th scope="col" class="text-right" th:text="#{restaurant.history.col.paid}">Paid</th>
+                                <th scope="col" th:text="#{restaurant.history.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="b : ${page.content()}">
+                                <td class="font-weight-bold" th:text="${b.billNo()}">LKS-000001</td>
+                                <td th:text="${@stockFmt.dateTime(b.openedAt())}">-</td>
+                                <td th:text="${b.restaurantName()}">Lakeside</td>
+                                <td th:text="${b.tableNumber()}">T1</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(b.totalAmount(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(b.amountPaid(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td><span th:replace="~{restaurant/bill-fragments :: badge(${b.billStatus()})}"></span></td>
+                                <td class="text-right"><a class="btn btn-sm btn-light" th:href="@{/restaurant/bills/{id}(id=${b.id()})}" th:title="#{restaurant.history.detail}"><i class="zmdi zmdi-eye"></i></a></td>
+                            </tr>
+                            <tr th:if="${page.content().isEmpty()}">
+                                <td colspan="8" class="text-center pms-muted" th:text="#{restaurant.history.none}">No bills match these filters.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div th:replace="~{restaurant/bill-fragments :: pager(${page})}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

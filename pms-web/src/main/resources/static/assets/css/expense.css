@@ -2,3 +2,12 @@
 .exp-bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.12); overflow: hidden; }
 .exp-bar span { display: block; height: 100%; background: rgba(255,255,255,.75); }
 #lines-table td { vertical-align: middle; }
+
+/* bill form lines: the quantity and price must be wide enough to read what is typed */
+#lines-table { table-layout: auto; min-width: 760px; }
+#lines-table .col-cat { width: 20%; min-width: 150px; }
+#lines-table .col-qty { width: 12%; min-width: 100px; }
+#lines-table .col-price { width: 16%; min-width: 130px; }
+#lines-table .col-total { width: 12%; min-width: 90px; }
+#lines-table .col-x { width: 4%; }
+#lines-table .line-qty, #lines-table .line-price { min-width: 90px; text-align: right; padding-left: .5rem; padding-right: .5rem; }

@@ -2,6 +2,7 @@ package rw.afriteck.pms.restaurant.repository;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,7 +13,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface TableBillRepo extends JpaRepository<TableBill, UUID> {
+public interface TableBillRepo extends JpaRepository<TableBill, UUID>, JpaSpecificationExecutor<TableBill> {
 
     Optional<TableBill> findByTableMasterIdAndBillStatus(UUID tableId, EBillStatus status);
 

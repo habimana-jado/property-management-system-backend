@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- status badge for a restaurant bill -->
+<span th:fragment="badge(status)" class="badge"
+      th:classappend="${status.name() == 'PAID'} ? 'badge-success' : (${status.name() == 'CANCELLED'} ? 'badge-danger' : (${status.name() == 'ON_CREDIT' or status.name() == 'COMPED'} ? 'badge-info' : 'badge-warning'))"
+      th:text="#{${'bill.status.' + status}}">Paid</span>
+
+<!-- Page links and the "showing x to y" line for a PageView. -->
+<div th:fragment="pager(page)" class="d-flex justify-content-between align-items-center" th:if="${page.totalElements() > 0}">
+    <small class="pms-muted" th:utext="#{common.showing(${page.from()}, ${page.to()}, ${page.totalElements()})}">Showing</small>
+    <ul class="pagination pagination-sm mb-0" th:if="${page.totalPages() > 1}">
+        <li class="page-item" th:classappend="${!page.hasPrevious()} ? 'disabled'">
+            <a class="page-link" th:href="${@uiLinks.page(page.page() - 1)}">&laquo;</a></li>
+        <th:block th:each="n : ${page.pages()}">
+            <li class="page-item disabled" th:if="${n == -1}"><span class="page-link">&hellip;</span></li>
+            <li class="page-item" th:unless="${n == -1}" th:classappend="${n == page.page()} ? 'active'">
+                <a class="page-link" th:href="${@uiLinks.page(n)}" th:text="${n + 1}">1</a></li>
+        </th:block>
+        <li class="page-item" th:classappend="${!page.hasNext()} ? 'disabled'">
+            <a class="page-link" th:href="${@uiLinks.page(page.page() + 1)}">&raquo;</a></li>
+    </ul>
+</div>
+</body>
+</html>

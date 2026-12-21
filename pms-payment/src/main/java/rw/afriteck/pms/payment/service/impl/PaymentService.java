@@ -13,8 +13,10 @@ import rw.afriteck.pms.payment.mapper.PaymentMapper;
 import rw.afriteck.pms.payment.model.Payment;
 import rw.afriteck.pms.payment.repository.PaymentRepo;
 
+import rw.afriteck.pms.payment.dtos.PaymentRecord;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -58,6 +60,14 @@ public class PaymentService implements rw.afriteck.pms.payment.service.PaymentSe
         BigDecimal remaining = paymentRequest.amountOwed().subtract(newTotalPaid);
 
         return new PaymentResult(fullySettled, remaining, payment.getId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PaymentRecord> listPayments(UUID payableId, EPayableType payableType) {
+        return paymentRepo.findByPayableIdAndPayableTypeOrderByPaidAtAsc(payableId, payableType).stream()
+                .map(p -> new PaymentRecord(p.getId(), p.getAmount(), p.getMethod(), p.getStatus(), p.getPaidAt(), p.getReference()))
+                .toList();
     }
 
     @Override

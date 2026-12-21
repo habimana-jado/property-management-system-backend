@@ -24,7 +24,9 @@
                                            th:hx-get="@{/expense/vendors/options}" hx-trigger="keyup changed delay:300ms" hx-target="#vendorId" hx-swap="innerHTML">
                                     <select class="form-control" id="vendorId" name="vendorId" th:errorclass="is-invalid" required>
                                         <option value="" th:text="#{expense.vendor.choose}">Choose a vendor</option>
-                                        <option th:if="${form.vendorId != null and vendorLabel != null}" th:value="${form.vendorId}" th:text="${vendorLabel}" selected>Vendor</option>
+                                        <option th:each="o : ${vendorChoices}" th:value="${o.id()}" th:text="${o.name()}"
+                                                th:selected="${form.vendorId != null and form.vendorId == o.id()}">Vendor</option>
+                                        <option th:if="${!vendorListed and vendorLabel != null}" th:value="${form.vendorId}" th:text="${vendorLabel}" selected>Vendor</option>
                                     </select>
                                     <small class="form-text pms-muted"><a th:href="@{/expense/vendors/new}" target="_blank" th:text="#{expense.vendor.addNew}">New vendor</a></small>
                                 </div>
@@ -58,11 +60,11 @@
                             <table class="table table-sm" id="lines-table">
                                 <thead><tr>
                                     <th th:text="#{expense.line.description}">Description</th>
-                                    <th style="width:22%" th:text="#{setup.menu.category}">Category</th>
-                                    <th style="width:10%" th:text="#{restaurant.qty}">Qty</th>
-                                    <th style="width:14%" th:text="#{expense.line.unitPrice}">Unit price</th>
-                                    <th style="width:12%" class="text-right" th:text="#{restaurant.lineTotal}">Total</th>
-                                    <th style="width:4%"></th>
+                                    <th class="col-cat" th:text="#{setup.menu.category}">Category</th>
+                                    <th class="col-qty" th:text="#{restaurant.qty}">Qty</th>
+                                    <th class="col-price" th:text="#{expense.line.unitPrice}">Unit price</th>
+                                    <th class="col-total text-right" th:text="#{restaurant.lineTotal}">Total</th>
+                                    <th class="col-x"></th>
                                 </tr></thead>
                                 <tbody id="lines-body">
                                 <tr class="bill-line" th:each="l, st : ${form.lines}">

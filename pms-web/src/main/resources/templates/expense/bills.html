@@ -21,7 +21,8 @@
                                        th:hx-get="@{/expense/vendors/options}" hx-trigger="keyup changed delay:300ms" hx-target="#filter-vendor" hx-swap="innerHTML">
                                 <select id="filter-vendor" name="vendorId" class="form-control" onchange="this.form.submit()">
                                     <option value="" th:text="#{expense.vendor.any}">Any vendor</option>
-                                    <option th:if="${vendorId != null and vendorLabel != null}" th:value="${vendorId}" th:text="${vendorLabel}" selected>Vendor</option>
+                                    <option th:each="o : ${vendorChoices}" th:value="${o.id()}" th:text="${o.name()}" th:selected="${vendorId != null and vendorId == o.id()}">Vendor</option>
+                                    <option th:if="${!vendorListed and vendorLabel != null}" th:value="${vendorId}" th:text="${vendorLabel}" selected>Vendor</option>
                                 </select>
                             </div>
                             <div class="col-md-2 mb-2">

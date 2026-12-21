@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{::scripts}, 'bills')}">
+<head><title th:text="|#{restaurant.history.detail} ${bill.billNo()}|">Bill</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-8 offset-lg-2">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between flex-wrap mb-3">
+                        <a class="btn pms-btn-solid btn-sm" th:href="@{/restaurant/bills}"><i class="zmdi zmdi-arrow-left"></i> <span th:text="#{restaurant.history.back}">Back</span></a>
+                        <div>
+                            <a class="btn btn-success btn-sm" th:if="${tableOpen}" th:href="@{/restaurant/tables/{t}(t=${bill.tableId()})}"><i class="zmdi zmdi-view-dashboard"></i> <span th:text="#{restaurant.history.openTable}">Go to the table</span></a>
+                            <button type="button" class="btn btn-light btn-sm pms-print" data-print="#bill-area"><i class="zmdi zmdi-print"></i> <span th:text="#{common.print}">Print</span></button>
+                        </div>
+                    </div>
+
+                    <div id="bill-area" class="print-area">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap">
+                            <h5 class="mb-0" th:text="${bill.billNo()}">LKS-000001</h5>
+                            <span th:replace="~{restaurant/bill-fragments :: badge(${bill.billStatus()})}"></span>
+                        </div>
+                        <div class="pms-muted mb-3">
+                            <span th:text="${bill.restaurantName()}">Lakeside</span> &middot;
+                            <span th:text="#{restaurant.history.col.table} + ' ' + ${bill.tableNumber()}">Table T1</span> &middot;
+                            <span th:text="${@stockFmt.dateTime(bill.openedAt())}">-</span>
+                        </div>
+                        <div class="mb-2" th:if="${bill.mergedIntoBillNo() != null}" th:text="#{restaurant.history.mergedInto(${bill.mergedIntoBillNo()})}">Merged</div>
+                        <div class="mb-2" th:if="${bill.splitFromBillNo() != null}" th:text="#{restaurant.history.splitFrom(${bill.splitFromBillNo()})}">Split</div>
+                        <div class="alert alert-info" th:if="${bill.compReason() != null}"
+                             th:text="#{restaurant.history.compInfo(${bill.compReason()}, ${bill.compAuthorizedBy()})}">Comped</div>
+
+                        <h6 th:text="#{restaurant.history.items}">Items</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm bill-history-table">
+                                <colgroup><col><col class="bh-qty"><col class="bh-price"><col class="bh-total"></colgroup>
+                                <thead><tr>
+                                    <th th:text="#{restaurant.item}">Item</th>
+                                    <th class="text-right" th:text="#{restaurant.qty}">Qty</th>
+                                    <th class="text-right" th:text="#{restaurant.unitPrice}">Price</th>
+                                    <th class="text-right" th:text="#{restaurant.lineTotal}">Total</th>
+                                </tr></thead>
+                                <tbody>
+                                <tr th:each="i : ${bill.items()}" th:classappend="${i.voided()} ? 'text-muted'">
+                                    <td>
+                                        <span th:text="${i.menuItemName()}" th:style="${i.voided()} ? 'text-decoration: line-through'">Soda</span>
+                                        <div><small class="pms-muted" th:if="${i.remarks() != null}" th:text="${i.remarks()}">remark</small></div>
+                                        <div><small class="text-warning" th:if="${i.voided()}" th:text="#{restaurant.history.voided} + ': ' + ${i.voidReason()}">Voided: reason</small></div>
+                                    </td>
+                                    <td class="text-right" th:text="${i.quantity()}">1</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(i.unitPrice(),1,'COMMA',2,'POINT')}">0.00</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(i.lineTotal(),1,'COMMA',2,'POINT')}">0.00</td>
+                                </tr>
+                                </tbody>
+                                <tfoot>
+                                <tr th:if="${bill.discountAmount().signum() > 0 or bill.taxAmount().signum() > 0}">
+                                    <td colspan="3" class="text-right" th:text="#{restaurant.history.subtotal}">Subtotal</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(bill.subtotal(),1,'COMMA',2,'POINT')}">0.00</td></tr>
+                                <tr th:if="${bill.discountAmount().signum() > 0}">
+                                    <td colspan="3" class="text-right" th:text="#{restaurant.history.discount}">Discount</td>
+                                    <td class="text-right" th:text="${'-' + #numbers.formatDecimal(bill.discountAmount(),1,'COMMA',2,'POINT')}">0.00</td></tr>
+                                <tr th:if="${bill.taxAmount().signum() > 0}">
+                                    <td colspan="3" class="text-right" th:text="#{restaurant.history.tax}">Tax</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(bill.taxAmount(),1,'COMMA',2,'POINT')}">0.00</td></tr>
+                                <tr><td colspan="3" class="text-right"><strong th:text="#{restaurant.total}">Total</strong></td>
+                                    <td class="text-right"><strong th:text="${#numbers.formatDecimal(bill.totalAmount(),1,'COMMA',2,'POINT')}">0.00</strong></td></tr>
+                                <tr><td colspan="3" class="text-right" th:text="#{restaurant.history.col.paid}">Paid</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(bill.amountPaid(),1,'COMMA',2,'POINT')}">0.00</td></tr>
+                                <tr th:if="${bill.remainingBalance().signum() > 0}">
+                                    <td colspan="3" class="text-right" th:text="#{restaurant.history.balance}">Still to pay</td>
+                                    <td class="text-right text-warning" th:text="${#numbers.formatDecimal(bill.remainingBalance(),1,'COMMA',2,'POINT')}">0.00</td></tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <h6 class="mt-4" th:text="#{restaurant.history.payments}">Payments</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm bill-history-table">
+                                <tbody>
+                                <tr th:each="p : ${bill.payments()}" th:classappend="${p.status().name() == 'VOIDED'} ? 'text-muted'">
+                                    <td th:text="${@stockFmt.dateTime(p.paidAt())}">-</td>
+                                    <td th:text="#{${'payment.method.' + p.method()}}">Cash</td>
+                                    <td><small class="pms-muted" th:text="${p.reference()}">ref</small></td>
+                                    <td th:if="${p.status().name() == 'VOIDED'}"><span class="badge badge-danger" th:text="#{restaurant.history.payStatus.VOIDED}">Voided</span></td>
+                                    <td th:unless="${p.status().name() == 'VOIDED'}"></td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(p.amount(),1,'COMMA',2,'POINT')}">0.00</td>
+                                </tr>
+                                <tr th:if="${bill.payments().isEmpty()}">
+                                    <td class="pms-muted" th:text="#{restaurant.history.noPayments}">No payment was recorded.</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+<th:block th:fragment="scripts">
+    <style>
+        /* the theme gives table cells wide padding and forbids wrapping; keep the four columns inside the card on small screens */
+        .card .bill-history-table.table th, .card .bill-history-table.table td { padding: .3rem .4rem; white-space: normal; overflow-wrap: anywhere; }
+        .bill-history-table col.bh-qty { width: 3rem; } .bill-history-table col.bh-price { width: 6rem; } .bill-history-table col.bh-total { width: 6.5rem; }
+    </style>
+    <script>
+        // print only the bill (same approach as the POS receipt)
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('.pms-print');
+            if (!btn) return;
+            var target = document.querySelector(btn.dataset.print);
+            if (!target) return;
+            target.classList.add('pms-printing');
+            document.body.classList.add('pms-printing');
+            window.print();
+            document.body.classList.remove('pms-printing');
+            target.classList.remove('pms-printing');
+        });
+    </script>
+</th:block>
+</body>
+</html>

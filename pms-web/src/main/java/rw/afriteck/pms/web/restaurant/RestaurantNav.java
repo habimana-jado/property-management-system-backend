@@ -18,6 +18,8 @@ class RestaurantNav implements NavContributor {
     public List<NavSectionDef> sections() {
         return List.of(new NavSectionDef("nav.section.service", List.of(
                 NavItemDef.of("floor", "zmdi zmdi-view-dashboard", "/restaurant/floor", Code.ORDER_PLACE, Code.BILL_VIEW)
-                        .withPrefixes("/restaurant/tables"))));
+                        .withPrefixes("/restaurant/tables"),
+                NavItemDef.of("bills", "zmdi zmdi-receipt", "/restaurant/bills", Code.BILL_VIEW)
+                        .withPrefixes("/restaurant/bills"))));
     }
 }

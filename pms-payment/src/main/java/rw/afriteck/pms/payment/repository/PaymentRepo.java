@@ -13,6 +13,9 @@ import java.util.UUID;
 
 public interface PaymentRepo extends JpaRepository<Payment, UUID> {
 
+    List<Payment> findByPayableIdAndPayableTypeOrderByPaidAtAsc(UUID payableId, EPayableType payableType);
+
+
     @Query("""
         SELECT COALESCE(SUM(p.amount), 0) FROM Payment p
         WHERE p.payableId = :payableId

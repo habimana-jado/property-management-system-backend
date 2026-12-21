@@ -69,7 +69,7 @@ class BillController {
         model.addAttribute("statuses", EVendorBillStatus.values());
         model.addAttribute("status", status);
         model.addAttribute("vendorId", vendorId);
-        model.addAttribute("vendorLabel", vendorName(vendorId));
+        vendorChoices(model, vendorId);
         model.addAttribute("branchId", branchId);
         model.addAttribute("from", from);
         model.addAttribute("to", to);
@@ -215,7 +215,15 @@ class BillController {
         model.addAttribute("categories", categories.list(true));
         model.addAttribute("methods", EPaymentMethod.values());
         model.addAttribute("canPayNow", uiUser.has(ExpensePermissions.Code.PAYMENT_RECORD));
-        model.addAttribute("vendorLabel", vendorName(form.getVendorId()));
+        vendorChoices(model, form.getVendorId());
+    }
+
+    /** The first vendors are offered right away; the search box only narrows them. A selected vendor outside them is kept. */
+    private void vendorChoices(Model model, UUID selected) {
+        var choices = vendors.search(null);
+        model.addAttribute("vendorChoices", choices);
+        model.addAttribute("vendorLabel", vendorName(selected));
+        model.addAttribute("vendorListed", selected == null || choices.stream().anyMatch(o -> o.id().equals(selected)));
     }
 
     private String vendorName(UUID vendorId) {
