@@ -17,8 +17,11 @@ import rw.afriteck.pms.payment.dtos.PaymentRecord;
 import rw.afriteck.pms.payment.dtos.PaymentTotal;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -75,6 +78,18 @@ public class PaymentService implements rw.afriteck.pms.payment.service.PaymentSe
         return paymentRepo.findByPayableIdAndPayableTypeOrderByPaidAtAsc(payableId, payableType).stream()
                 .map(p -> new PaymentRecord(p.getId(), p.getAmount(), p.getMethod(), p.getStatus(), p.getPaidAt(), p.getReference()))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, List<PaymentRecord>> listPayments(Collection<UUID> payableIds, EPayableType payableType) {
+        if (payableIds == null || payableIds.isEmpty()) {
+            return Map.of();
+        }
+        return paymentRepo.findByPayableIdInAndPayableTypeOrderByPaidAtAsc(payableIds, payableType).stream()
+                .collect(Collectors.groupingBy(Payment::getPayableId, Collectors.mapping(
+                        p -> new PaymentRecord(p.getId(), p.getAmount(), p.getMethod(), p.getStatus(), p.getPaidAt(), p.getReference()),
+                        Collectors.toList())));
     }
 
     @Override

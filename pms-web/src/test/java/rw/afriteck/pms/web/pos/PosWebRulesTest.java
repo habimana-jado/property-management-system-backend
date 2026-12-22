@@ -96,4 +96,23 @@ class PosWebRulesTest {
         assertThat(t.cancelledCount()).isEqualTo(1);
         assertThat(t.openCount()).isEqualTo(1);
     }
+
+    @Test
+    void shift_collected_totals_split_by_method_and_include_credit() {
+        var cash = new rw.afriteck.pms.payment.dtos.PaymentRecord(UUID.randomUUID(), new BigDecimal("300.00"), EPaymentMethod.CASH,
+                rw.afriteck.pms.payment.enums.EPaymentStatus.COMPLETED, null, null);
+        var momo = new rw.afriteck.pms.payment.dtos.PaymentRecord(UUID.randomUUID(), new BigDecimal("200.00"), EPaymentMethod.MOBILE_MONEY,
+                rw.afriteck.pms.payment.enums.EPaymentStatus.COMPLETED, null, null);
+        var card = new rw.afriteck.pms.payment.dtos.PaymentRecord(UUID.randomUUID(), new BigDecimal("50.00"), EPaymentMethod.CARD,
+                rw.afriteck.pms.payment.enums.EPaymentStatus.COMPLETED, null, null);
+
+        SessionController.Collected c = SessionController.collected(List.of(
+                new rw.afriteck.pms.pos.dtos.POSSalePaymentsResponse(List.of(cash, momo), new BigDecimal("500.00"), new BigDecimal("500.00")),
+                new rw.afriteck.pms.pos.dtos.POSSalePaymentsResponse(List.of(card), new BigDecimal("50.00"), BigDecimal.ZERO)));
+
+        assertThat(c.cash()).isEqualByComparingTo("300.00");
+        assertThat(c.mobileMoney()).isEqualByComparingTo("200.00");
+        assertThat(c.card()).isEqualByComparingTo("50.00");
+        assertThat(c.credit()).isEqualByComparingTo("500.00");
+    }
 }

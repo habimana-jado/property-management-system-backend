@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import rw.afriteck.pms.auth.security.StaffPrincipal;
 import rw.afriteck.pms.pos.dtos.POSRegisterSessionResponse;
+import rw.afriteck.pms.pos.dtos.POSSalePaymentsResponse;
 import rw.afriteck.pms.pos.dtos.POSSaleSummaryResponse;
 import rw.afriteck.pms.pos.dtos.POSTerminalResponse;
 import rw.afriteck.pms.pos.enums.ERegisterSessionStatus;
@@ -86,9 +87,31 @@ class SessionController {
                 ? sales.search(session.hotelBranchId(), null, sessionId, null, null,
                 PageRequest.of(0, SALES_ON_DETAIL, Sort.by(Sort.Direction.DESC, "createdAt"))).getContent()
                 : List.of();
+        Map<UUID, POSSalePaymentsResponse> payments = rows.isEmpty() ? Map.of()
+                : sales.paymentsOf(rows.stream().map(POSSaleSummaryResponse::id).toList());
         model.addAttribute("rows", rows);
         model.addAttribute("totals", totals(rows));
+        model.addAttribute("payments", payments);
+        model.addAttribute("collected", collected(payments.values()));
         return "pos/session";
+    }
+
+    /** What the shift's sales brought in by method, plus what was put on credit. */
+    record Collected(BigDecimal cash, BigDecimal card, BigDecimal mobileMoney, BigDecimal credit) {}
+
+    static Collected collected(java.util.Collection<POSSalePaymentsResponse> payments) {
+        BigDecimal cash = BigDecimal.ZERO, card = BigDecimal.ZERO, momo = BigDecimal.ZERO, credit = BigDecimal.ZERO;
+        for (POSSalePaymentsResponse p : payments) {
+            credit = credit.add(p.onCredit());
+            for (var line : p.lines()) {
+                switch (line.method()) {
+                    case CASH -> cash = cash.add(line.amount());
+                    case CARD -> card = card.add(line.amount());
+                    case MOBILE_MONEY -> momo = momo.add(line.amount());
+                }
+            }
+        }
+        return new Collected(cash, card, momo, credit);
     }
 
     static Totals totals(List<POSSaleSummaryResponse> rows) {

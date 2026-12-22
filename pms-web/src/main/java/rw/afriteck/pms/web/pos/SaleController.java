@@ -173,7 +173,6 @@ class SaleController {
         }
         try {
             POSSaleResponse done = sales.complete(saleId, new CompleteSaleRequest(tenders));
-            ra.addFlashAttribute("tendered", tenders);                       // shown once on the receipt
             return flash(ra, Flash.success("pos.sale.completed", done.saleNumber()), "/pos/sales/" + saleId + "/receipt");
         } catch (BusinessException e) {
             return flash(ra, Flash.errorText(e.getMessage()), "/pos/sales/" + saleId);
@@ -190,7 +189,6 @@ class SaleController {
         try {
             POSCreditSaleResponse done = sales.completeOnCredit(saleId,
                     new CompleteSaleOnCreditRequest(form.getCustomerId(), form.getDueDate(), form.tenderRequests()));
-            ra.addFlashAttribute("tendered", form.tenderRequests());
             ra.addFlashAttribute("receivable", done.receivable());
             return flash(ra, Flash.success("pos.sale.onCredit", done.sale().saleNumber()), "/pos/sales/" + saleId + "/receipt");
         } catch (BusinessException e) {
@@ -209,6 +207,7 @@ class SaleController {
         }
         POSTerminalResponse terminal = terminals.findById(sale.terminalId());
         model.addAttribute("sale", sale);
+        model.addAttribute("payments", sales.paymentsOf(saleId));
         model.addAttribute("terminal", terminal);
         model.addAttribute("hotelName", hotels.findCurrent().hotelName());
         model.addAttribute("cashierName", staffNames.forBranch(terminal.hotelBranchId()).getOrDefault(sale.cashierId(), "-"));

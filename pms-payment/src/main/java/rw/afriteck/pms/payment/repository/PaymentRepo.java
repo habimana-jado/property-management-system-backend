@@ -10,6 +10,7 @@ import rw.afriteck.pms.payment.model.Payment;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,6 +29,8 @@ public interface PaymentRepo extends JpaRepository<Payment, UUID> {
                                      @Param("from") Instant from, @Param("to") Instant to);
 
     List<Payment> findByPayableIdAndPayableTypeOrderByPaidAtAsc(UUID payableId, EPayableType payableType);
+
+    List<Payment> findByPayableIdInAndPayableTypeOrderByPaidAtAsc(Collection<UUID> payableIds, EPayableType payableType);
 
 
     @Query("""

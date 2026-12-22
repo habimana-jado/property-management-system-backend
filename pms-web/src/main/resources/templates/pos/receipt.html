@@ -56,20 +56,23 @@
                             </tfoot>
                         </table>
 
-                        <!-- what was handed over, known only right after the sale -->
-                        <div th:if="${tendered != null}">
-                            <div class="d-flex justify-content-between" th:each="t : ${tendered}">
-                                <span th:text="#{|payment.method.${t.method()}|}">Cash</span>
-                                <span th:text="${#numbers.formatDecimal(t.amount(),1,'COMMA',2,'POINT')}">0.00</span>
+                        <!-- how the sale was paid, read from the recorded payments (so it is the same on every reprint) -->
+                        <div class="mt-2">
+                            <div class="font-weight-bold" th:text="#{pos.receipt.payments}">Payments</div>
+                            <div class="d-flex justify-content-between" th:each="l : ${payments.lines()}">
+                                <span><span th:text="#{|payment.method.${l.method()}|}">Cash</span>
+                                    <small class="pms-muted" th:if="${l.reference() != null}" th:text="${l.reference()}">ref</small></span>
+                                <span th:text="${#numbers.formatDecimal(l.amount(),1,'COMMA',2,'POINT')}">0.00</span>
                             </div>
+                            <div class="d-flex justify-content-between" th:if="${payments.onCredit().signum() > 0}">
+                                <span th:text="#{pos.receipt.onCreditLine}">On credit</span>
+                                <span th:text="${#numbers.formatDecimal(payments.onCredit(),1,'COMMA',2,'POINT')}">0.00</span>
+                            </div>
+                            <div class="pms-muted" th:if="${payments.lines().isEmpty() and payments.onCredit().signum() == 0}" th:text="#{pos.receipt.noPayments}">No payment recorded.</div>
                         </div>
-                        <div th:if="${sale.status().name() == 'ON_CREDIT'}" class="mt-2">
-                            <div><strong th:text="#{pos.receipt.onCredit}">Sold on credit</strong></div>
-                            <div th:if="${receivable != null}">
-                                <div th:text="#{pos.receipt.customer(${receivable.customerName()})}">Customer</div>
-                                <div th:text="#{pos.receipt.owed(${#numbers.formatDecimal(receivable.originalAmount(),1,'COMMA',2,'POINT')})}">Owed</div>
-                                <div th:text="#{pos.receipt.dueOn(${receivable.dueDate()})}">Due</div>
-                            </div>
+                        <div th:if="${sale.status().name() == 'ON_CREDIT' and receivable != null}" class="mt-2">
+                            <div th:text="#{pos.receipt.customer(${receivable.customerName()})}">Customer</div>
+                            <div th:text="#{pos.receipt.dueOn(${receivable.dueDate()})}">Due</div>
                         </div>
                         <div class="text-center pms-muted mt-3" th:text="#{restaurant.bill.thanks}">Thank you</div>
                     </div>

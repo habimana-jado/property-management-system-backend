@@ -59,6 +59,8 @@ class SalesController {
         model.addAttribute("page", PageView.of(result, r -> r));
         Map<UUID, String> names = s.branch() == null ? Map.of() : staffNames.forBranch(s.branchId());
         model.addAttribute("names", names);
+        model.addAttribute("payments", result.isEmpty() ? Map.of()
+                : sales.paymentsOf(result.getContent().stream().map(POSSaleSummaryResponse::id).toList()));
         return "pos/sales";
     }
 }

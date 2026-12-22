@@ -17,6 +17,8 @@ import rw.afriteck.pms.credit.dtos.GrantCreditRequest;
 import rw.afriteck.pms.credit.dtos.ReceivableResponse;
 import rw.afriteck.pms.credit.service.CreditService;
 import rw.afriteck.pms.payment.dtos.ProcessPaymentRequest;
+import rw.afriteck.pms.payment.dtos.PaymentRecord;
+import rw.afriteck.pms.payment.enums.EPaymentStatus;
 import rw.afriteck.pms.payment.service.impl.PaymentService;
 import rw.afriteck.pms.pos.dtos.*;
 import rw.afriteck.pms.pos.enums.ERegisterSessionStatus;
@@ -38,7 +40,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -254,6 +259,36 @@ public class POSSaleServiceImpl implements POSSaleService {
     public POSSaleResponse findById(UUID saleId) {
         POSSale sale = getOrThrow(saleId);
         return mapper.toResponse(sale, getItems(saleId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public POSSalePaymentsResponse paymentsOf(UUID saleId) {
+        POSSale sale = getOrThrow(saleId);                         // branch-checked
+        return paymentsOf(List.of(sale)).get(saleId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, POSSalePaymentsResponse> paymentsOf(Collection<UUID> saleIds) {
+        List<POSSale> sales = saleRepo.findAllById(saleIds);
+        sales.forEach(s -> branchAccess.require(s.getHotelBranchId()));
+        return paymentsOf(sales);
+    }
+
+    private Map<UUID, POSSalePaymentsResponse> paymentsOf(List<POSSale> sales) {
+        Map<UUID, List<PaymentRecord>> byPayable = paymentService
+                .listPayments(sales.stream().map(POSSale::getId).toList(), EPayableType.POS_SALE);
+        Map<UUID, POSSalePaymentsResponse> out = new HashMap<>();
+        for (POSSale s : sales) {
+            List<PaymentRecord> lines = byPayable.getOrDefault(s.getId(), List.of()).stream()
+                    .filter(p -> p.status() == EPaymentStatus.COMPLETED).toList();
+            BigDecimal paid = lines.stream().map(PaymentRecord::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal onCredit = s.getStatus() == ESaleStatus.ON_CREDIT
+                    ? s.getGrandTotal().subtract(paid).max(BigDecimal.ZERO) : BigDecimal.ZERO;
+            out.put(s.getId(), new POSSalePaymentsResponse(lines, paid, onCredit));
+        }
+        return out;
     }
 
     @Override

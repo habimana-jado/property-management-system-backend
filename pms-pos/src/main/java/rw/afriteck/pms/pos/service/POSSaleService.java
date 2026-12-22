@@ -33,6 +33,12 @@ public interface POSSaleService {
 
     POSSaleResponse findById(UUID saleId);
 
+    /** How a sale was paid: the payments by method and the amount put on credit. */
+    POSSalePaymentsResponse paymentsOf(UUID saleId);
+
+    /** The same for many sales at once (a page of the sales list), keyed by sale id; one query for all payments. */
+    java.util.Map<UUID, POSSalePaymentsResponse> paymentsOf(java.util.Collection<UUID> saleIds);
+
     /** Draft and held sales of one register session, oldest first (what a cashier can still work on). */
     List<POSSaleSummaryResponse> findOpenBySession(UUID sessionId);
 

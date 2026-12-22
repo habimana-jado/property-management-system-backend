@@ -93,6 +93,17 @@
                             <strong th:text="${totals.cancelledCount()}">0</strong>
                             <div class="pms-muted" th:if="${totals.openCount() > 0}" th:text="#{pos.session.stillOpen(${totals.openCount()})}">1 open</div></div>
                     </div>
+                    <!-- what the shift brought in, by method (money in, not counting the opening cash) -->
+                    <div class="row text-center mb-3">
+                        <div class="col-3"><div class="pms-muted" th:text="#{payment.method.CASH}">Cash</div>
+                            <strong th:text="${#numbers.formatDecimal(collected.cash(),1,'COMMA',2,'POINT')}">0.00</strong></div>
+                        <div class="col-3"><div class="pms-muted" th:text="#{payment.method.CARD}">Card</div>
+                            <strong th:text="${#numbers.formatDecimal(collected.card(),1,'COMMA',2,'POINT')}">0.00</strong></div>
+                        <div class="col-3"><div class="pms-muted" th:text="#{payment.method.MOBILE_MONEY}">Mobile money</div>
+                            <strong th:text="${#numbers.formatDecimal(collected.mobileMoney(),1,'COMMA',2,'POINT')}">0.00</strong></div>
+                        <div class="col-3"><div class="pms-muted" th:text="#{pos.recon.credit}">On credit</div>
+                            <strong th:text="${#numbers.formatDecimal(collected.credit(),1,'COMMA',2,'POINT')}">0.00</strong></div>
+                    </div>
                     <div class="table-responsive">
                         <table class="table table-sm table-hover">
                             <tbody>
@@ -101,9 +112,19 @@
                                 <td th:text="${r.startedAt() == null} ? '-' : ${#temporals.format(r.startedAt(), 'HH:mm')}">10:30</td>
                                 <td><span th:replace="~{pos/fragments :: saleBadge(${r.status()})}"></span></td>
                                 <td class="text-right" th:text="${#numbers.formatDecimal(r.grandTotal(),1,'COMMA',2,'POINT')}">0.00</td>
+                                <td>
+                                    <th:block th:if="${payments.get(r.id()) != null}">
+                                        <div class="small text-nowrap" th:each="l : ${payments.get(r.id()).lines()}">
+                                            <span th:text="#{|payment.method.${l.method()}|}">Cash</span>
+                                            <span th:text="${#numbers.formatDecimal(l.amount(),1,'COMMA',2,'POINT')}">0.00</span></div>
+                                        <div class="small text-nowrap" th:if="${payments.get(r.id()).onCredit().signum() > 0}">
+                                            <span th:text="#{pos.receipt.onCreditLine}">On credit</span>
+                                            <span th:text="${#numbers.formatDecimal(payments.get(r.id()).onCredit(),1,'COMMA',2,'POINT')}">0.00</span></div>
+                                    </th:block>
+                                </td>
                                 <td class="text-right"><a class="btn btn-sm btn-light" th:href="@{/pos/sales/{id}(id=${r.id()})}"><i class="zmdi zmdi-arrow-right"></i></a></td>
                             </tr>
-                            <tr th:if="${rows.isEmpty()}"><td class="text-center pms-muted" th:text="#{common.noResults}">No results found</td></tr>
+                            <tr th:if="${rows.isEmpty()}"><td colspan="6" class="text-center pms-muted" th:text="#{common.noResults}">No results found</td></tr>
                             </tbody>
                         </table>
                     </div>
