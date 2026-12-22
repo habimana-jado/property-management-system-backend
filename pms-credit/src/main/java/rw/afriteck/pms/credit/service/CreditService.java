@@ -132,6 +132,12 @@ public class CreditService {
         );
     }
 
+    /** Credit granted in [from, to) for one kind of source, for daily takings (the caller picks its own sources). */
+    @Transactional(readOnly = true)
+    public List<CreditGrant> grantsBetween(EPayableType sourceType, Instant from, Instant to) {
+        return receivableRepository.findGrantedBetween(sourceType, from, to);
+    }
+
     /** All debts of a customer, newest first, including settled and written-off ones (for the customer's history). */
     @Transactional(readOnly = true)
     public List<ReceivableResponse> listAll(UUID customerId) {

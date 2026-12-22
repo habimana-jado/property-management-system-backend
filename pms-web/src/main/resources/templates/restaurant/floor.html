@@ -25,12 +25,30 @@
                             </select>
                         </th:block>
                         <input type="hidden" name="branchId" th:if="${scope.branchLocked() and scope.branch() != null}" th:value="${scope.branch().id()}"/>
-                        <span class="ml-auto pms-legend" th:if="${scope.restaurant() != null}">
+                    </form>
+
+                    <div th:if="${scope.restaurant() != null}" th:fragment="summary" id="floor-summary" class="mt-3"
+                         th:attr="hx-get=@{/restaurant/floor/summary(branchId=${scope.branch().id()},restaurantId=${scope.restaurant().id()})}"
+                         hx-trigger="every 15s" hx-swap="outerHTML">
+                        <div class="pms-legend">
                             <span class="pms-dot pms-table-available"></span> <span th:text="|#{table.status.AVAILABLE} (${free})|">Free</span>
                             <span class="pms-dot pms-table-occupied ml-3"></span> <span th:text="|#{table.status.OCCUPIED} (${occupied})|">Occupied</span>
                             <span class="pms-dot pms-table-billed ml-3"></span> <span th:text="|#{table.status.BILLED} (${billed})|">Billed</span>
-                        </span>
-                    </form>
+                        </div>
+                        <div class="pms-takings mt-2" th:if="${showTakings}">
+                            <div class="pms-takings-row">
+                                <span class="pms-takings-label" th:text="#{restaurant.takings.mine}">My takings today</span>
+                                <span th:replace="~{restaurant/floor :: chips(${myTakings})}"></span>
+                            </div>
+                            <div class="pms-takings-row" th:if="${showAllTakings}">
+                                <span class="pms-takings-label" th:text="#{restaurant.takings.all}">All cashiers</span>
+                                <span th:replace="~{restaurant/floor :: chips(${allTakings})}"></span>
+                                <a class="btn btn-light btn-sm ml-2" th:href="@{/restaurant/takings(branchId=${scope.branch().id()},restaurantId=${scope.restaurant().id()})}"
+                                   th:text="#{restaurant.takings.details}">By cashier</a>
+                            </div>
+                            <small class="pms-muted" th:text="#{restaurant.takings.since(${#temporals.format(dayStart, 'HH:mm')})}">Since 00:00</small>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -59,5 +77,14 @@
         </div>
     </div>
 </th:block>
+
+<!-- cash, mobile money, card, total received and credit as small figures -->
+<span th:fragment="chips(totals)" class="pms-chips">
+    <span class="pms-chip"><i class="zmdi zmdi-money"></i> <span th:text="#{payment.method.CASH}">Cash</span> <strong th:text="${#numbers.formatDecimal(totals.cash(),1,'COMMA',2,'POINT')}">0.00</strong></span>
+    <span class="pms-chip"><i class="zmdi zmdi-smartphone-android"></i> <span th:text="#{payment.method.MOBILE_MONEY}">MoMo</span> <strong th:text="${#numbers.formatDecimal(totals.mobileMoney(),1,'COMMA',2,'POINT')}">0.00</strong></span>
+    <span class="pms-chip"><i class="zmdi zmdi-card"></i> <span th:text="#{payment.method.CARD}">Card</span> <strong th:text="${#numbers.formatDecimal(totals.card(),1,'COMMA',2,'POINT')}">0.00</strong></span>
+    <span class="pms-chip pms-chip-total"><span th:text="#{restaurant.takings.received}">Received</span> <strong th:text="${#numbers.formatDecimal(totals.received(),1,'COMMA',2,'POINT')}">0.00</strong></span>
+    <span class="pms-chip"><i class="zmdi zmdi-assignment-account"></i> <span th:text="#{restaurant.takings.credit}">On credit</span> <strong th:text="${#numbers.formatDecimal(totals.credit(),1,'COMMA',2,'POINT')}">0.00</strong></span>
+</span>
 </body>
 </html>

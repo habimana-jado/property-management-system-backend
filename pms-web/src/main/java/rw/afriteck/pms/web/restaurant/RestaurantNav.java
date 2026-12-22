@@ -20,6 +20,7 @@ class RestaurantNav implements NavContributor {
                 NavItemDef.of("floor", "zmdi zmdi-view-dashboard", "/restaurant/floor", Code.ORDER_PLACE, Code.BILL_VIEW)
                         .withPrefixes("/restaurant/tables"),
                 NavItemDef.of("bills", "zmdi zmdi-receipt", "/restaurant/bills", Code.BILL_VIEW)
-                        .withPrefixes("/restaurant/bills"))));
+                        .withPrefixes("/restaurant/bills"),
+                NavItemDef.of("takings", "zmdi zmdi-money-box", "/restaurant/takings", Code.TAKINGS_VIEW_ALL))));
     }
 }

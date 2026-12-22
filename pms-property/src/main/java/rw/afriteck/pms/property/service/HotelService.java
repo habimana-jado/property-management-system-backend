@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import rw.afriteck.pms.property.dtos.CreateHotelRequest;
 import rw.afriteck.pms.property.dtos.HotelResponse;
 
+import java.time.LocalTime;
 import java.util.UUID;
 
 public interface HotelService {
@@ -16,6 +17,9 @@ public interface HotelService {
     HotelResponse findCurrent();
 
     HotelResponse updateCurrent(CreateHotelRequest request);
+
+    /** Sets when the current hotel's business day starts (the time of day, e.g. 05:00). */
+    HotelResponse updateBusinessDayStart(LocalTime dayStart);
 
     Page<HotelResponse> findAll(Pageable pageable);
 

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'takings')}">
+<head><title th:text="#{restaurant.takings.title}">Daily takings</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{restaurant.takings.title}">Daily takings</div>
+                    <hr>
+                    <form method="get" th:action="@{/restaurant/takings}" class="form-inline mb-3">
+                        <th:block th:if="${!scope.branchLocked() and scope.branches().size() > 1}">
+                            <select name="branchId" class="form-control mr-2 mb-2" onchange="this.form.submit()">
+                                <option value="" th:text="#{restaurant.branch.choose}">Choose a branch</option>
+                                <option th:each="b : ${scope.branches()}" th:value="${b.id()}" th:text="${b.name()}"
+                                        th:selected="${scope.branch() != null and scope.branch().id() == b.id()}">Main</option>
+                            </select>
+                        </th:block>
+                        <input type="hidden" name="branchId" th:if="${scope.branchLocked() and scope.branch() != null}" th:value="${scope.branch().id()}"/>
+                        <select name="restaurantId" class="form-control mr-2 mb-2" th:if="${scope.restaurants().size() > 1}" onchange="this.form.submit()">
+                            <option th:each="r : ${scope.restaurants()}" th:value="${r.id()}" th:text="${r.restaurantName()}"
+                                    th:selected="${scope.restaurant() != null and scope.restaurant().id() == r.id()}">Grill</option>
+                        </select>
+                        <input type="hidden" name="restaurantId" th:if="${scope.restaurants().size() == 1}" th:value="${scope.restaurant().id()}"/>
+                        <input type="date" name="date" class="form-control mr-2 mb-2" th:value="${date}" th:max="${#temporals.createToday()}" onchange="this.form.submit()" th:title="#{restaurant.takings.day}">
+                        <a class="btn btn-light mr-1 mb-2" th:if="${scope.restaurant() != null}"
+                           th:href="@{/restaurant/takings(branchId=${scope.branch().id()},restaurantId=${scope.restaurant().id()},date=${date.minusDays(1)})}" th:text="'‹ ' + #{restaurant.takings.prev}">Previous day</a>
+                        <a class="btn btn-light mr-1 mb-2" th:if="${scope.restaurant() != null and !isToday}"
+                           th:href="@{/restaurant/takings(branchId=${scope.branch().id()},restaurantId=${scope.restaurant().id()},date=${date.plusDays(1)})}" th:text="#{restaurant.takings.next} + ' ›'">Next day</a>
+                        <a class="btn btn-light mb-2" th:if="${scope.restaurant() != null and !isToday}"
+                           th:href="@{/restaurant/takings(branchId=${scope.branch().id()},restaurantId=${scope.restaurant().id()})}" th:text="#{restaurant.takings.today}">Today</a>
+                    </form>
+
+                    <div class="alert alert-info" th:if="${scope.branch() == null}" th:text="#{restaurant.floor.pickBranch}">Choose a branch.</div>
+                    <div class="alert alert-info" th:if="${scope.branch() != null and scope.restaurant() == null}" th:text="#{restaurant.floor.noRestaurant}">No restaurant.</div>
+
+                    <th:block th:if="${scope.restaurant() != null}">
+                        <p class="pms-muted" th:text="#{restaurant.takings.period(${@stockFmt.dateTime(windowFrom)}, ${@stockFmt.dateTime(windowTo)})}">From ... to ...</p>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                <tr>
+                                    <th scope="col" th:text="#{restaurant.takings.cashier}">Cashier</th>
+                                    <th scope="col" class="text-right" th:text="#{payment.method.CASH}">Cash</th>
+                                    <th scope="col" class="text-right" th:text="#{payment.method.MOBILE_MONEY}">Mobile money</th>
+                                    <th scope="col" class="text-right" th:text="#{payment.method.CARD}">Card</th>
+                                    <th scope="col" class="text-right" th:text="#{restaurant.takings.received}">Received</th>
+                                    <th scope="col" class="text-right" th:text="#{restaurant.takings.credit}">On credit</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="r : ${rows}">
+                                    <td class="font-weight-bold" th:text="${r.name() != null} ? ${r.name()} : #{restaurant.takings.unknown}">Anna</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(r.totals().cash(),1,'COMMA',2,'POINT')}">0.00</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(r.totals().mobileMoney(),1,'COMMA',2,'POINT')}">0.00</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(r.totals().card(),1,'COMMA',2,'POINT')}">0.00</td>
+                                    <td class="text-right font-weight-bold" th:text="${#numbers.formatDecimal(r.totals().received(),1,'COMMA',2,'POINT')}">0.00</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(r.totals().credit(),1,'COMMA',2,'POINT')}">0.00</td>
+                                </tr>
+                                <tr th:if="${rows.isEmpty()}">
+                                    <td colspan="6" class="text-center pms-muted" th:text="#{restaurant.takings.none}">Nothing was taken in this period.</td>
+                                </tr>
+                                </tbody>
+                                <tfoot th:if="${!rows.isEmpty()}">
+                                <tr class="font-weight-bold">
+                                    <td th:text="#{restaurant.takings.total}">Total</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(total.cash(),1,'COMMA',2,'POINT')}">0.00</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(total.mobileMoney(),1,'COMMA',2,'POINT')}">0.00</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(total.card(),1,'COMMA',2,'POINT')}">0.00</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(total.received(),1,'COMMA',2,'POINT')}">0.00</td>
+                                    <td class="text-right" th:text="${#numbers.formatDecimal(total.credit(),1,'COMMA',2,'POINT')}">0.00</td>
+                                </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        <small class="pms-muted" th:text="#{restaurant.takings.hint}">hint</small>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

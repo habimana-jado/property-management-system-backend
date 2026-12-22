@@ -18,6 +18,7 @@ import rw.afriteck.pms.property.service.HotelBranchService;
 import rw.afriteck.pms.property.service.HotelService;
 
 import java.net.URI;
+import java.time.LocalTime;
 import java.util.UUID;
 
 @RestController
@@ -62,6 +63,15 @@ public class HotelController {
     public ResponseEntity<HotelResponse> updateCurrent(@Valid @RequestBody CreateHotelRequest request) {
         return ResponseEntity.ok(hotelService.updateCurrent(request));
     }
+
+    /** Body: {"businessDayStart": "05:00"}. */
+    @PutMapping("/current/business-day-start")
+    @PreAuthorize(HotelPermissions.Has.PROFILE_MANAGE)
+    public ResponseEntity<HotelResponse> updateBusinessDayStart(@RequestBody BusinessDayStartRequest request) {
+        return ResponseEntity.ok(hotelService.updateBusinessDayStart(request.businessDayStart()));
+    }
+
+    public record BusinessDayStartRequest(@com.fasterxml.jackson.annotation.JsonFormat(pattern = "HH:mm") LocalTime businessDayStart) {}
 
     @GetMapping
     @PreAuthorize(PlatformPermissions.Has.VIEW_HOTELS)

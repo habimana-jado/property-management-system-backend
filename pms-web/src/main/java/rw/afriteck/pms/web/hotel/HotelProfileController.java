@@ -38,6 +38,7 @@ public class HotelProfileController {
         form.setEmail(h.email());
         form.setWebsiteUrl(h.websiteUrl());
         form.setSlogan(h.slogan());
+        form.setBusinessDayStart(h.businessDayStart());
         model.addAttribute("form", form);
         model.addAttribute("hotel", h);
         return "hotel/edit";
@@ -54,6 +55,7 @@ public class HotelProfileController {
         }
         hotels.updateCurrent(new CreateHotelRequest(form.getHotelName(), current.hotelCode(), form.getEmail(),
                 form.getWebsiteUrl(), current.logoUrl(), form.getSlogan()));
+        hotels.updateBusinessDayStart(form.getBusinessDayStart());
         redirect.addFlashAttribute("flash", Flash.success("common.saved"));
         return "redirect:/hotel";
     }

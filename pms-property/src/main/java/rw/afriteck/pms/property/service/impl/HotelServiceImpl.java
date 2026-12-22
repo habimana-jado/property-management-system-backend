@@ -18,6 +18,7 @@ import rw.afriteck.pms.property.model.Hotel;
 import rw.afriteck.pms.property.repository.HotelRepo;
 import rw.afriteck.pms.property.service.HotelService;
 
+import java.time.LocalTime;
 import java.util.UUID;
 
 @Service
@@ -90,6 +91,17 @@ public class HotelServiceImpl implements HotelService {
         Hotel hotel = getOrThrow(TenantContext.require());
         requireSameHotelCode(hotel, request);
         hotelMapper.updateEntityFromRequest(request, hotel);
+        return hotelMapper.toResponse(hotel);
+    }
+
+    @Override
+    @Transactional
+    public HotelResponse updateBusinessDayStart(LocalTime dayStart) {
+        if (dayStart == null) {
+            throw new BusinessRuleViolationException("DAY_START_REQUIRED", "Enter the time the business day starts");
+        }
+        Hotel hotel = getOrThrow(TenantContext.require());
+        hotel.setBusinessDayStart(dayStart.withSecond(0).withNano(0));
         return hotelMapper.toResponse(hotel);
     }
 

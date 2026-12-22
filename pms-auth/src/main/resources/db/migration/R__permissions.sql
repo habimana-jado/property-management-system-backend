@@ -16,6 +16,7 @@ INSERT INTO permissions (id, code, description) VALUES
   (gen_random_uuid(), 'RESTAURANT_BILL_VOID_ITEM',    'Void an item on a bill'),
   (gen_random_uuid(), 'RESTAURANT_BILL_COMP',         'Comp a bill'),
   (gen_random_uuid(), 'RESTAURANT_TABLE_SPLIT_MERGE', 'Split and merge tables'),
+  (gen_random_uuid(), 'RESTAURANT_TAKINGS_VIEW_ALL',  'See every cashier''s daily takings'),
   -- pos
   (gen_random_uuid(), 'POS_CATALOG_VIEW',     'View POS products and categories'),
   (gen_random_uuid(), 'POS_CATALOG_MANAGE',   'Create and edit POS products and categories'),

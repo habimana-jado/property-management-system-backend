@@ -34,3 +34,4 @@ pms:
       username: admin
       password: root@1234567
       force-reset: false
+  time-zone: Africa/Kigali

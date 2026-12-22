@@ -1,5 +1,6 @@
 package rw.afriteck.pms.common.tenant;
 
+import java.time.LocalTime;
 import java.util.UUID;
 
 public interface HotelDirectory {
@@ -8,4 +9,7 @@ public interface HotelDirectory {
     boolean branchBelongsToHotel(UUID branchId, UUID hotelId);
 
     String hotelCodeOf(UUID hotelId);
+
+    /** The time of day the hotel's business day starts (00:00 unless the hotel changed it). */
+    LocalTime businessDayStart(UUID hotelId);
 }

@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import rw.afriteck.pms.common.enums.ERecordStatus;
 
+import java.time.LocalTime;
 import java.util.UUID;
 
 @Getter
@@ -47,4 +48,7 @@ public class Hotel {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ERecordStatus status;
+    /** When this business's day starts (00:00 by default); daily figures such as cashier takings follow it. */
+    @Column(name = "business_day_start", nullable = false)
+    private LocalTime businessDayStart = LocalTime.MIDNIGHT;
 }

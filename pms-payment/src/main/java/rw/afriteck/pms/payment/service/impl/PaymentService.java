@@ -7,6 +7,7 @@ import rw.afriteck.pms.common.enums.EPayableType;
 import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
 import rw.afriteck.pms.common.tenant.TenantContext;
 import rw.afriteck.pms.payment.dtos.PaymentResult;
+import rw.afriteck.pms.payment.dtos.PaymentTotal;
 import rw.afriteck.pms.payment.dtos.ProcessPaymentRequest;
 import rw.afriteck.pms.payment.enums.EPaymentStatus;
 import rw.afriteck.pms.payment.mapper.PaymentMapper;
@@ -60,6 +61,12 @@ public class PaymentService implements rw.afriteck.pms.payment.service.PaymentSe
         BigDecimal remaining = paymentRequest.amountOwed().subtract(newTotalPaid);
 
         return new PaymentResult(fullySettled, remaining, payment.getId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PaymentTotal> totalsBetween(EPayableType payableType, Instant from, Instant to) {
+        return paymentRepo.totalsBetween(payableType, from, to);
     }
 
     @Override

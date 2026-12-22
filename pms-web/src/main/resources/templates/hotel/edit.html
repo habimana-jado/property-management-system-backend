@@ -20,6 +20,12 @@
                         <div th:replace="~{fragments/form-fields :: input('email', 'hotel.email', 'email', true, 'email')}"></div>
                         <div th:replace="~{fragments/form-fields :: input('websiteUrl', 'hotel.website', 'text', false, 'url')}"></div>
                         <div th:replace="~{fragments/form-fields :: input('slogan', 'hotel.slogan', 'text', false, 'off')}"></div>
+                        <div class="form-group">
+                            <label for="businessDayStart"><span th:text="#{hotel.dayStart}">Business day starts at</span><span class="text-warning"> *</span></label>
+                            <input type="time" class="form-control" th:field="*{businessDayStart}" th:errorclass="is-invalid" required>
+                            <small class="form-text pms-muted" th:text="#{hotel.dayStart.hint}">hint</small>
+                            <div class="invalid-feedback" th:errors="*{businessDayStart}">error</div>
+                        </div>
                         <button type="submit" class="btn btn-light px-5" th:text="#{common.save}">Save</button>
                         <a class="btn btn-light px-4 ml-2" th:href="@{/hotel}" th:text="#{common.cancel}">Cancel</a>
                     </form>

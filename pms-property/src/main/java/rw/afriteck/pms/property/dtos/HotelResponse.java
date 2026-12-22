@@ -2,6 +2,7 @@ package rw.afriteck.pms.property.dtos;
 
 import rw.afriteck.pms.common.enums.ERecordStatus;
 
+import java.time.LocalTime;
 import java.util.UUID;
 
 public record HotelResponse(
@@ -12,5 +13,6 @@ public record HotelResponse(
         String websiteUrl,
         String logoUrl,
         String slogan,
-        ERecordStatus status
+        ERecordStatus status,
+        LocalTime businessDayStart
 ) {}

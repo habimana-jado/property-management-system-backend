@@ -25,6 +25,8 @@
                         <dd class="col-sm-8" th:text="${hotel.websiteUrl() != null} ? ${hotel.websiteUrl()} : '-'">-</dd>
                         <dt class="col-sm-4" th:text="#{hotel.slogan}">Slogan</dt>
                         <dd class="col-sm-8" th:text="${hotel.slogan() != null} ? ${hotel.slogan()} : '-'">-</dd>
+                        <dt class="col-sm-4" th:text="#{hotel.dayStart}">Business day starts at</dt>
+                        <dd class="col-sm-8" th:text="${#temporals.format(hotel.businessDayStart(), 'HH:mm')}">00:00</dd>
                         <dt class="col-sm-4" th:text="#{hotel.status}">Status</dt>
                         <dd class="col-sm-8" th:text="${hotel.status()}">ACTIVE</dd>
                     </dl>

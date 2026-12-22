@@ -9,6 +9,7 @@ import rw.afriteck.pms.common.tenant.HotelDirectory;
 import rw.afriteck.pms.property.repository.HotelBranchRepo;
 import rw.afriteck.pms.property.repository.HotelRepo;
 
+import java.time.LocalTime;
 import java.util.UUID;
 
 @Component
@@ -28,6 +29,12 @@ public class HotelDirectoryImpl implements HotelDirectory {
     @Transactional(readOnly = true)
     public boolean branchBelongsToHotel(UUID branchId, UUID hotelId) {
         return hotelBranchRepo.existsByIdAndHotelId(branchId, hotelId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public LocalTime businessDayStart(UUID hotelId) {
+        return hotelRepo.findBusinessDayStartById(hotelId).orElse(LocalTime.MIDNIGHT);
     }
 
     @Override
