@@ -2,12 +2,12 @@ package rw.afriteck.pms.payment.service;
 
 import rw.afriteck.pms.common.enums.EPayableType;
 import rw.afriteck.pms.payment.dtos.PaymentResult;
-import rw.afriteck.pms.payment.dtos.PaymentTotal;
 import rw.afriteck.pms.payment.dtos.ProcessPaymentRequest;
 
 import rw.afriteck.pms.payment.dtos.PaymentRecord;
-import java.math.BigDecimal;
+import rw.afriteck.pms.payment.dtos.PaymentTotal;
 import java.time.Instant;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 

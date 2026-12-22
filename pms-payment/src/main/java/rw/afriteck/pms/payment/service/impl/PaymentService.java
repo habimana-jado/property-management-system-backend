@@ -7,7 +7,6 @@ import rw.afriteck.pms.common.enums.EPayableType;
 import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
 import rw.afriteck.pms.common.tenant.TenantContext;
 import rw.afriteck.pms.payment.dtos.PaymentResult;
-import rw.afriteck.pms.payment.dtos.PaymentTotal;
 import rw.afriteck.pms.payment.dtos.ProcessPaymentRequest;
 import rw.afriteck.pms.payment.enums.EPaymentStatus;
 import rw.afriteck.pms.payment.mapper.PaymentMapper;
@@ -15,6 +14,7 @@ import rw.afriteck.pms.payment.model.Payment;
 import rw.afriteck.pms.payment.repository.PaymentRepo;
 
 import rw.afriteck.pms.payment.dtos.PaymentRecord;
+import rw.afriteck.pms.payment.dtos.PaymentTotal;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;

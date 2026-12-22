@@ -4,8 +4,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import rw.afriteck.pms.common.enums.EPayableType;
-import rw.afriteck.pms.common.enums.EPaymentMethod;
 import rw.afriteck.pms.payment.dtos.PaymentTotal;
+import rw.afriteck.pms.common.enums.EPaymentMethod;
 import rw.afriteck.pms.payment.model.Payment;
 
 import java.math.BigDecimal;
