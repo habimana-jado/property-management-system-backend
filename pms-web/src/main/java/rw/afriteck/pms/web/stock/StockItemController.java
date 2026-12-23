@@ -179,7 +179,12 @@ class StockItemController {
         model.addAttribute("editing", editing != null);
         model.addAttribute("canManage", uiUser.has(StockPermissions.Code.CATALOG_MANAGE));
         model.addAttribute("categories", catalog.categories(false));
-        model.addAttribute("units", catalog.units());
+        var units = new java.util.ArrayList<>(catalog.units());
+        if (editing != null && units.stream().noneMatch(u -> u.id().equals(editing.baseUnitId()))) {
+            // an item keeps showing its base unit even after the unit was hidden
+            catalog.unitsIncludingInactive().stream().filter(u -> u.id().equals(editing.baseUnitId())).findFirst().ifPresent(units::add);
+        }
+        model.addAttribute("units", units);
         model.addAttribute("types", EItemType.values());
         if (!model.containsAttribute("packagingForm")) model.addAttribute("packagingForm", new PackagingForm());
     }

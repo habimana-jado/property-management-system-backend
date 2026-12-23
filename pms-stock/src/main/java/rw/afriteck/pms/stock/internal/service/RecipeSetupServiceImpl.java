@@ -110,7 +110,7 @@ class RecipeSetupServiceImpl implements RecipeSetupApi {
             StockItem ingredient = items.findById(lc.ingredientId())
                     .orElseThrow(() -> new StockNotFoundException("Ingredient not found"));
             require(ingredient.isActive(), "Ingredient is inactive: " + ingredient.getName());
-            UnitOfMeasure unit = units.findById(lc.unitId())
+            UnitOfMeasure unit = units.findById(lc.unitId()).filter(UnitVisibility::visibleToCurrentTenant)
                     .orElseThrow(() -> new StockNotFoundException("Unit not found"));
             BigDecimal inBase = conversion.toBase(ingredient, unit, lc.quantity());   // throws when not convertible
             require(inBase.signum() > 0, "Quantity rounds to zero for " + ingredient.getName());

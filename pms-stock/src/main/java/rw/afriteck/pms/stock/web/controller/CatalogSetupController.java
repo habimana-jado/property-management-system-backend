@@ -32,13 +32,25 @@ public class CatalogSetupController {
     public List<UnitView> units() { return catalog.units(); }
 
     @PostMapping("/units")
-    @PreAuthorize(PlatformPermissions.Has.MANAGE_HOTELS)
+    @PreAuthorize(StockPermissions.Has.CATALOG_MANAGE + " or " + PlatformPermissions.Has.MANAGE_HOTELS)
     public ResponseEntity<UnitView> createUnit(@Valid @RequestBody UnitCommand c) {
         return ResponseEntity.status(HttpStatus.CREATED).body(catalog.createUnit(c));
     }
 
+    @GetMapping("/units/all")
+    @PreAuthorize(StockPermissions.Has.CATALOG_VIEW)
+    public List<UnitView> unitsIncludingInactive() { return catalog.unitsIncludingInactive(); }
+
+    @PostMapping("/units/{id}/activate")
+    @PreAuthorize(StockPermissions.Has.CATALOG_MANAGE)
+    public UnitView activateUnit(@PathVariable UUID id) { return catalog.setUnitActive(id, true); }
+
+    @PostMapping("/units/{id}/deactivate")
+    @PreAuthorize(StockPermissions.Has.CATALOG_MANAGE)
+    public UnitView deactivateUnit(@PathVariable UUID id) { return catalog.setUnitActive(id, false); }
+
     @PatchMapping("/units/{id}")
-    @PreAuthorize(PlatformPermissions.Has.MANAGE_HOTELS)
+    @PreAuthorize(StockPermissions.Has.CATALOG_MANAGE + " or " + PlatformPermissions.Has.MANAGE_HOTELS)
     public UnitView renameUnit(@PathVariable UUID id, @Valid @RequestBody RenameRequest r) {
         return catalog.renameUnit(id, r.name());
     }

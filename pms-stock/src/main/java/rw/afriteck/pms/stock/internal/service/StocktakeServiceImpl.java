@@ -63,7 +63,7 @@ class StocktakeServiceImpl implements StocktakeApi {
         Stocktake st = load(stocktakeId);
         require(st.getStatus() == EStocktakeStatus.COUNTING, "Stocktake is not in counting state");
         StockItem item = items.findById(itemId).orElseThrow(() -> new StockRuleViolationException("Unknown item"));
-        UnitOfMeasure unit = units.findById(unitId).orElseThrow(() -> new StockRuleViolationException("Unknown unit"));
+        UnitOfMeasure unit = units.findById(unitId).filter(UnitVisibility::visibleToCurrentTenant).orElseThrow(() -> new StockRuleViolationException("Unknown unit"));
         BigDecimal base = conversion.toBase(item, unit, counted);
         require(base.signum() >= 0, "Counted quantity cannot be negative");
 

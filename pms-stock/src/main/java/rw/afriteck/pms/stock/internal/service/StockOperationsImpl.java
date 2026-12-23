@@ -128,7 +128,7 @@ class StockOperationsImpl implements StockOperations {
             StockItem item = items.findById(in.itemId()).orElseThrow(
                     () -> new StockRuleViolationException("Unknown stock item"));
             require(item.isActive(), "Stock item is inactive: " + item.getName());
-            UnitOfMeasure unit = units.findById(in.unitId()).orElseThrow(
+            UnitOfMeasure unit = units.findById(in.unitId()).filter(UnitVisibility::visibleToCurrentTenant).orElseThrow(
                     () -> new StockRuleViolationException("Unknown unit"));
             BigDecimal base = conversion.toBase(item, unit, in.quantity());
             require(base.signum() != 0, "Quantity rounds to zero for " + item.getName());

@@ -31,6 +31,7 @@ class StockNav implements NavContributor {
                 new NavSectionDef("nav.section.stockCatalog", List.of(
                         NavItemDef.of("stockItems", "zmdi zmdi-storage", "/stock/items", Code.CATALOG_VIEW, Code.CATALOG_MANAGE),
                         NavItemDef.of("stockCategories", "zmdi zmdi-label", "/stock/categories", Code.CATALOG_VIEW, Code.CATALOG_MANAGE),
+                        NavItemDef.of("stockUnits", "zmdi zmdi-ruler", "/stock/units", Code.CATALOG_VIEW, Code.CATALOG_MANAGE),
                         NavItemDef.of("stockRecipes", "zmdi zmdi-receipt", "/stock/recipes", Code.CATALOG_VIEW, Code.RECIPE_MANAGE))),
                 new NavSectionDef("nav.section.stockSetup", List.of(
                         NavItemDef.of("stockStores", "zmdi zmdi-store", "/stock/stores", Code.VIEW, Code.STORE_MANAGE),

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'stockUnits')}">
+<head><title th:text="#{stock.unit.title}">Units of measure</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0" th:text="#{stock.unit.title}">Units of measure</div>
+                        <a class="btn pms-btn-solid px-4" th:if="${canManage}" th:href="@{/stock/units/new}">
+                            <i class="zmdi zmdi-plus"></i> <span th:text="#{stock.unit.new}">New unit</span></a>
+                    </div>
+                    <p class="pms-muted mt-2" th:text="#{stock.unit.intro}">hint</p>
+                    <hr>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th scope="col" th:text="#{stock.col.code}">Code</th>
+                                <th scope="col" th:text="#{setup.col.name}">Name</th>
+                                <th scope="col" th:text="#{stock.unit.group}">Group</th>
+                                <th scope="col" class="text-right" th:text="#{stock.unit.factor.col}">Factor</th>
+                                <th scope="col" th:text="#{stock.unit.kind}">Kind</th>
+                                <th scope="col" th:text="#{setup.col.status}">Status</th>
+                                <th scope="col"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <th:block th:each="u : ${units}"><tr th:replace="~{::row}"></tr></th:block>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="pms-muted" th:text="#{stock.unit.footer}">footer</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+<!-- one row; also returned alone after activate / deactivate (variables "u", "canManage") -->
+<tr th:fragment="row" th:id="|unit-${u.id()}|">
+    <td th:text="${u.code()}">SACK</td>
+    <td class="font-weight-bold" th:text="${u.name()}">Sack</td>
+    <td th:text="#{${'stock.unitGroup.' + u.unitGroup()}}">Count</td>
+    <td class="text-right" th:text="${u.factorToGroupBase().stripTrailingZeros().toPlainString()}">1</td>
+    <td>
+        <span class="badge badge-secondary" th:if="${u.system()}" th:text="#{stock.unit.system}">System</span>
+        <span class="badge badge-info" th:unless="${u.system()}" th:text="#{stock.unit.custom}">Custom</span>
+    </td>
+    <td>
+        <span class="badge badge-success" th:if="${u.active()}" th:text="#{common.active}">Active</span>
+        <span class="badge badge-danger" th:unless="${u.active()}" th:text="#{common.inactive}">Inactive</span>
+    </td>
+    <td class="text-right text-nowrap">
+        <th:block th:if="${canManage and !u.system()}">
+            <a class="btn btn-sm btn-light" th:href="@{/stock/units/{id}/edit(id=${u.id()})}" th:title="#{common.edit}"><i class="zmdi zmdi-edit"></i></a>
+            <form class="d-inline" method="post" th:if="${u.active()}" th:action="@{/stock/units/{id}/deactivate(id=${u.id()})}"
+                  th:hx-post="@{/stock/units/{id}/deactivate(id=${u.id()})}" th:hx-confirm="#{stock.unit.confirm.deactivate}"
+                  hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-danger" th:title="#{setup.deactivate}"><i class="zmdi zmdi-block"></i></button>
+            </form>
+            <form class="d-inline" method="post" th:unless="${u.active()}" th:action="@{/stock/units/{id}/activate(id=${u.id()})}"
+                  th:hx-post="@{/stock/units/{id}/activate(id=${u.id()})}" hx-target="closest tr" hx-swap="outerHTML">
+                <button type="submit" class="btn btn-sm btn-success" th:title="#{setup.activate}"><i class="zmdi zmdi-check"></i></button>
+            </form>
+        </th:block>
+    </td>
+</tr>
+</body>
+</html>

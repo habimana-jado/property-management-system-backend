@@ -8,6 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rw.afriteck.pms.common.exception.StockNotFoundException;
+import rw.afriteck.pms.common.tenant.TenantContext;
 import rw.afriteck.pms.common.exception.StockRuleViolationException;
 import rw.afriteck.pms.stock.api.CatalogSetupApi;
 import rw.afriteck.pms.stock.api.enums.EUnitGroup;
@@ -51,13 +52,25 @@ class CatalogSetupServiceImpl implements CatalogSetupApi {
     // ---------------- units ----------------
     @Override @Transactional(readOnly = true)
     public List<UnitView> units() {
-        return units.findAll(Sort.by("unitGroup", "code")).stream().map(unitMapper::toView).toList();
+        return visibleUnits().stream().filter(UnitOfMeasure::isActive).map(unitMapper::toView).toList();
+    }
+
+    @Override @Transactional(readOnly = true)
+    public List<UnitView> unitsIncludingInactive() {
+        return visibleUnits().stream().map(unitMapper::toView).toList();
+    }
+
+    /** System units plus the current hotel's own; a platform operator (no hotel) sees the system units only. */
+    private List<UnitOfMeasure> visibleUnits() {
+        return TenantContext.get().map(units::findVisible).orElseGet(units::findSystem);
     }
 
     @Override
     public UnitView createUnit(UnitCommand c) {
         String code = Codes.normalize(c.code());
-        require(!units.existsByCode(code), "Unit code already exists: " + code);
+        UUID hotelId = TenantContext.get().orElse(null);                 // null = a platform operator: a system unit
+        require(hotelId == null ? !units.existsByCodeAndHotelIdIsNull(code) : !units.codeTakenFor(code, hotelId),
+                "Unit code already exists: " + code);
         if (c.unitGroup() == EUnitGroup.COUNT) {
             require(c.factorToGroupBase().compareTo(BigDecimal.ONE) == 0,
                     "Count units have a factor of 1; what a carton or bottle contains is set per item as packaging");
@@ -67,6 +80,7 @@ class CatalogSetupServiceImpl implements CatalogSetupApi {
         u.setName(c.name().trim());
         u.setUnitGroup(c.unitGroup());
         u.setFactorToGroupBase(c.factorToGroupBase());
+        u.setHotelId(hotelId);
         return unitMapper.toView(units.save(u));
     }
 
@@ -74,8 +88,25 @@ class CatalogSetupServiceImpl implements CatalogSetupApi {
     @Override
     public UnitView renameUnit(UUID id, String name) {
         UnitOfMeasure u = unit(id);
+        requireEditable(u);
         u.setName(name.trim());
         return unitMapper.toView(u);
+    }
+
+    @Override
+    public UnitView setUnitActive(UUID id, boolean active) {
+        UnitOfMeasure u = unit(id);
+        require(u.getHotelId() != null, "System units cannot be deactivated");
+        requireEditable(u);
+        u.setActive(active);
+        return unitMapper.toView(u);
+    }
+
+    /** A hotel edits only its own units; system units belong to the platform (a caller with no hotel). */
+    private void requireEditable(UnitOfMeasure u) {
+        if (u.getHotelId() == null) {
+            require(TenantContext.get().isEmpty(), "System units are managed by the platform");
+        }
     }
 
     // ---------------- categories ----------------
@@ -164,7 +195,7 @@ class CatalogSetupServiceImpl implements CatalogSetupApi {
         i.setName(c.name().trim());
         i.setDescription(c.description());
         i.setCategory(activeCategory(c.categoryId()));
-        i.setBaseUnit(unit(c.baseUnitId()));
+        i.setBaseUnit(activeUnit(c.baseUnitId()));
         i.setItemType(c.itemType());
         i.setReorderLevel(c.reorderLevel());
         return itemMapper.toView(items.save(i), List.of());
@@ -175,6 +206,7 @@ class CatalogSetupServiceImpl implements CatalogSetupApi {
         StockItem i = item_(id);
         UnitOfMeasure newBase = unit(c.baseUnitId());
         if (!newBase.getId().equals(i.getBaseUnit().getId())) {
+            require(newBase.isActive(), "Unit is deactivated: " + newBase.getCode());
             // every stored quantity is in the old unit: changing it would silently corrupt history
             require(!movements.existsByItemId(id) && !balances.existsByItemId(id)
                             && !packagings.existsByItemId(id) && !recipeLines.existsByIngredientId(id),
@@ -199,6 +231,8 @@ class CatalogSetupServiceImpl implements CatalogSetupApi {
     public ItemView putPackaging(UUID itemId, PackagingCommand c) {
         StockItem i = item_(itemId);
         UnitOfMeasure u = unit(c.unitId());
+        require(u.isActive() || packagings.findByItemIdAndUnitId(itemId, u.getId()).isPresent(),
+                "Unit is deactivated: " + u.getCode());                   // an existing packaging may still be edited
         require(u.getUnitGroup() == EUnitGroup.COUNT, "Packaging units must be count units (carton, crate, bottle...)");
         require(!u.getId().equals(i.getBaseUnit().getId()), "The packaging unit is the item's base unit");
 
@@ -231,7 +265,13 @@ class CatalogSetupServiceImpl implements CatalogSetupApi {
 
     // ---------------- helpers ----------------
     private UnitOfMeasure unit(UUID id) {
-        return units.findById(id).orElseThrow(() -> new StockNotFoundException("Unit not found"));
+        return units.findById(id).filter(UnitVisibility::visibleToCurrentTenant)
+                .orElseThrow(() -> new StockNotFoundException("Unit not found"));
+    }
+    private UnitOfMeasure activeUnit(UUID id) {
+        UnitOfMeasure u = unit(id);
+        require(u.isActive(), "Unit is deactivated: " + u.getCode());
+        return u;
     }
     private StockCategory category(UUID id) {
         return categories.findById(id).orElseThrow(() -> new StockNotFoundException("Category not found"));

@@ -36,7 +36,7 @@ class UnitSeeder implements ApplicationRunner {
     }
 
     private void seed(String code, String name, EUnitGroup group, String factor) {
-        if (units.existsByCode(code)) return;
+        if (units.existsByCodeAndHotelIdIsNull(code)) return;
         UnitOfMeasure u = new UnitOfMeasure();
         u.setCode(code);
         u.setName(name);

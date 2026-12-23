@@ -19,7 +19,7 @@ public class UnitOfMeasure extends Auditable {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, unique = true, length = 20)
+    @Column(nullable = false, length = 20)
     private String code; // KG, G, L, ML, PCS, CARTON
 
     @Column(nullable = false)
@@ -33,4 +33,14 @@ public class UnitOfMeasure extends Auditable {
     @Column(nullable = false, precision = 19, scale = 6)
     private BigDecimal factorToGroupBase = BigDecimal.ONE;
 
+    /**
+     * The hotel that owns this unit, or null for a system unit shared by everybody. Plain column, not @TenantId: the
+     * table holds both kinds, so visibility is applied by hand (UnitVisibility, UnitOfMeasureRepository.findVisible).
+     */
+    @Column(name = "hotel_id", updatable = false)
+    private UUID hotelId;
+
+    /** A deactivated unit is no longer offered for new items and packaging; everything that already uses it keeps working. */
+    @Column(nullable = false)
+    private boolean active = true;
 }
