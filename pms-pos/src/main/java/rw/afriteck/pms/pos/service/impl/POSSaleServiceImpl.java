@@ -7,6 +7,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rw.afriteck.pms.common.discount.ApplyDiscountRequest;
+import rw.afriteck.pms.common.discount.DiscountInfo;
+import rw.afriteck.pms.common.discount.DiscountMath;
 import rw.afriteck.pms.common.enums.EPayableType;
 import rw.afriteck.pms.common.enums.ERecordStatus;
 import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
@@ -153,6 +156,52 @@ public class POSSaleServiceImpl implements POSSaleService {
 
         recalculateSaleTotals(sale, items);
         return mapper.toResponse(sale, items);
+    }
+
+    @Override
+    @Transactional
+    public POSSaleResponse applyDiscount(UUID saleId, ApplyDiscountRequest request) {
+        POSSale sale = getDraftOrThrow(saleId);
+        DiscountMath.validate(request, sale.getSubtotal());
+
+        sale.setDiscountType(request.type());
+        sale.setDiscountValue(request.value());
+        sale.setDiscountReason(request.reason().trim());
+        sale.setDiscountedByUserId(currentUserService.requireCurrentUserId());
+        sale.setDiscountedAt(Instant.now());
+
+        List<POSSaleItem> items = getItems(saleId);
+        recalculateSaleTotals(sale, items);
+        return mapper.toResponse(sale, items);
+    }
+
+    @Override
+    @Transactional
+    public POSSaleResponse removeDiscount(UUID saleId) {
+        POSSale sale = getDraftOrThrow(saleId);
+        clearDiscount(sale);
+        List<POSSaleItem> items = getItems(saleId);
+        recalculateSaleTotals(sale, items);
+        return mapper.toResponse(sale, items);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DiscountInfo discountOf(UUID saleId) {
+        POSSale sale = getOrThrow(saleId);
+        if (sale.getDiscountType() == null) {
+            return DiscountInfo.none();
+        }
+        return new DiscountInfo(sale.getDiscountType(), sale.getDiscountValue(), sale.getDiscountTotal(),
+                sale.getDiscountReason(), sale.getDiscountedByUserId(), sale.getDiscountedAt());
+    }
+
+    private static void clearDiscount(POSSale sale) {
+        sale.setDiscountType(null);
+        sale.setDiscountValue(null);
+        sale.setDiscountReason(null);
+        sale.setDiscountedByUserId(null);
+        sale.setDiscountedAt(null);
     }
 
     @Override
@@ -370,7 +419,18 @@ public class POSSaleServiceImpl implements POSSaleService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         sale.setSubtotal(subtotal);
-        sale.setGrandTotal(subtotal.add(sale.getTaxTotal()).subtract(sale.getDiscountTotal()));
+
+        // the discount follows the cart; if the cart falls to or below a fixed discount the discount is dropped
+        BigDecimal discount = BigDecimal.ZERO.setScale(2);
+        if (sale.getDiscountType() != null) {
+            if (subtotal.signum() <= 0 || DiscountMath.consumesWholeSubtotal(sale.getDiscountType(), sale.getDiscountValue(), subtotal)) {
+                clearDiscount(sale);
+            } else {
+                discount = DiscountMath.amount(sale.getDiscountType(), sale.getDiscountValue(), subtotal);
+            }
+        }
+        sale.setDiscountTotal(discount);
+        sale.setGrandTotal(subtotal.add(sale.getTaxTotal()).subtract(discount));
     }
 
     private POSSale getDraftOrThrow(UUID saleId) {

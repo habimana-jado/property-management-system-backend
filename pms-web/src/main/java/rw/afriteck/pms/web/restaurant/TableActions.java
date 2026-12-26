@@ -16,7 +16,7 @@ import java.util.function.Predicate;
  * the services and @PreAuthorize still enforce every rule when the button is pressed.
  */
 record TableActions(boolean order, boolean requestBill, boolean pay, boolean comp, boolean voidItem,
-                    boolean split, boolean merge) {
+                    boolean split, boolean merge, boolean discount) {
 
     static TableActions compute(TableMasterResponse table, TableBillResponse bill,
                                 List<TableMasterResponse> otherTables, Predicate<String> has) {
@@ -35,6 +35,7 @@ record TableActions(boolean order, boolean requestBill, boolean pay, boolean com
                 has.test(Code.BILL_COMP) && unpaidOpen && hasItems,
                 has.test(Code.BILL_VOID_ITEM) && unpaidOpen,
                 has.test(Code.TABLE_SPLIT_MERGE) && unpaidOpen && hasItems && bill.tableBillItems().size() >= 2 && freeTarget,
-                has.test(Code.TABLE_SPLIT_MERGE) && unpaidOpen && busyOther);
+                has.test(Code.TABLE_SPLIT_MERGE) && unpaidOpen && busyOther,
+                has.test(Code.BILL_DISCOUNT) && unpaidOpen && hasItems);
     }
 }

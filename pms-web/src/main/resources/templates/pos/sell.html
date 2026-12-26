@@ -64,6 +64,33 @@
         </div>
     </div>
 
+    <!-- ============ discount dialog ============ -->
+    <div class="modal fade" id="discountModal" tabindex="-1" role="dialog" th:if="${editable and canDiscount}">
+        <div class="modal-dialog" role="document"><div class="modal-content">
+            <form method="post" th:action="@{/pos/sales/{id}/discount(id=${sale.id()})}">
+                <div class="modal-header"><h5 class="modal-title" th:text="#{pos.discount}">Discount</h5>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button></div>
+                <div class="modal-body">
+                    <p class="pms-muted" th:text="#{pos.discount.help}">A discount on the whole sale. It follows the cart until the sale is paid.</p>
+                    <div class="form-row">
+                        <div class="col-5 form-group"><label for="disc-type" th:text="#{restaurant.discount.type}">Type</label>
+                            <select id="disc-type" name="type" class="form-control">
+                                <option value="PERCENT" th:text="#{restaurant.discount.type.PERCENT}">Percent</option>
+                                <option value="AMOUNT" th:text="#{restaurant.discount.type.AMOUNT}">Amount</option></select></div>
+                        <div class="col-7 form-group"><label for="disc-value" th:text="#{restaurant.discount.value}">Value</label>
+                            <input id="disc-value" name="value" type="number" step="0.01" min="0.01" class="form-control" required
+                                   th:value="${discount != null and discount.type() != null} ? ${discount.value()} : ''"></div>
+                    </div>
+                    <div class="form-group mb-0"><label for="disc-reason" th:text="#{restaurant.reason}">Reason</label>
+                        <input id="disc-reason" name="reason" type="text" maxlength="255" class="form-control" required autocomplete="off"
+                               th:value="${discount != null and discount.reason() != null} ? ${discount.reason()} : ''"></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal" th:text="#{common.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-success" th:text="#{restaurant.discount.apply}">Apply discount</button></div>
+            </form>
+        </div></div>
+    </div>
+
     <!-- ============ payment dialog ============ -->
     <div class="modal fade" id="payModal" tabindex="-1" role="dialog" th:if="${editable}">
         <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
@@ -235,8 +262,14 @@
     <div class="pos-totals">
         <div class="d-flex justify-content-between" th:if="${sale.discountTotal().signum() > 0 or sale.taxTotal().signum() > 0}">
             <span th:text="#{pos.cart.subtotal}">Subtotal</span><span th:text="${#numbers.formatDecimal(sale.subtotal(),1,'COMMA',2,'POINT')}">0.00</span></div>
-        <div class="d-flex justify-content-between" th:if="${sale.discountTotal().signum() > 0}">
-            <span th:text="#{pos.cart.discount}">Discount</span><span th:text="${'-' + #numbers.formatDecimal(sale.discountTotal(),1,'COMMA',2,'POINT')}">0.00</span></div>
+        <div class="d-flex justify-content-between align-items-center" th:if="${sale.discountTotal().signum() > 0}">
+            <span>
+                <span th:if="${discount != null and discount.type() != null and discount.type().name() == 'PERCENT'}" th:text="#{pos.discount.percent(${discount.value().stripTrailingZeros().toPlainString()})}">Discount (10%)</span>
+                <span th:unless="${discount != null and discount.type() != null and discount.type().name() == 'PERCENT'}" th:text="#{pos.cart.discount}">Discount</span>
+                <form class="d-inline" method="post" th:if="${canDiscount}" th:action="@{/pos/sales/{s}/discount/remove(s=${sale.id()})}">
+                    <button type="submit" class="btn btn-sm btn-link text-danger p-0 ml-1" th:title="#{pos.discount.remove}"><i class="zmdi zmdi-close-circle"></i></button></form>
+                <small class="d-block pms-muted" th:if="${discount != null and discount.reason() != null}" th:text="${discount.reason()}">reason</small></span>
+            <span th:text="${'-' + #numbers.formatDecimal(sale.discountTotal(),1,'COMMA',2,'POINT')}">0.00</span></div>
         <div class="d-flex justify-content-between" th:if="${sale.taxTotal().signum() > 0}">
             <span th:text="#{pos.cart.tax}">Tax</span><span th:text="${#numbers.formatDecimal(sale.taxTotal(),1,'COMMA',2,'POINT')}">0.00</span></div>
         <div class="d-flex justify-content-between pos-grand">
@@ -246,6 +279,8 @@
     <div class="pms-actions mt-3">
         <button type="button" class="btn btn-success btn-lg px-4" th:if="${editable}" th:disabled="${sale.items().isEmpty()}"
                 data-toggle="modal" data-target="#payModal"><i class="zmdi zmdi-money"></i> <span th:text="#{pos.cart.pay}">Pay</span></button>
+        <button type="button" class="btn btn-light" th:if="${editable and canDiscount}" th:disabled="${sale.items().isEmpty()}"
+                data-toggle="modal" data-target="#discountModal"><i class="zmdi zmdi-label"></i> <span th:text="#{pos.discount}">Discount</span></button>
         <form class="d-inline" method="post" th:if="${editable}" th:action="@{/pos/sales/{s}/hold(s=${sale.id()})}">
             <button type="submit" class="btn btn-light" th:disabled="${sale.items().isEmpty()}"><i class="zmdi zmdi-pause"></i> <span th:text="#{pos.cart.hold}">Hold</span></button></form>
         <form class="d-inline" method="post" th:if="${sale.status().name() == 'HELD' and canSell}" th:action="@{/pos/sales/{s}/resume(s=${sale.id()})}">

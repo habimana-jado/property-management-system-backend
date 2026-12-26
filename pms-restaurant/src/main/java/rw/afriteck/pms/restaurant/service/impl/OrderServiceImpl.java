@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rw.afriteck.pms.common.enums.EPayableType;
 import rw.afriteck.pms.common.enums.ERecordStatus;
+import rw.afriteck.pms.common.discount.DiscountMath;
 import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
 import rw.afriteck.pms.common.exception.InvalidStateException;
 import rw.afriteck.pms.common.exception.ResourceNotFoundException;
@@ -182,6 +183,8 @@ public class OrderServiceImpl implements OrderService {
                 .findActiveBillByTableId(sourceTableId, List.of(EBillStatus.OPEN, EBillStatus.BILL_REQUESTED))
                 .orElseThrow(() -> new ResourceNotFoundException("No active bill for source table", sourceTableId));
 
+        requireNoDiscount(sourceBill);
+
         // single fetch — every active item currently on the source bill
         List<TableBillItem> allItems = tableBillItemRepo.findByTableBillIdAndStatus(sourceBill.getId(), ETableBillItemStatus.ACTIVE);
 
@@ -256,6 +259,8 @@ public class OrderServiceImpl implements OrderService {
         TableBill sourceBill = tableBillRepo
                 .findActiveBillByTableId(sourceTable.getId(), List.of(EBillStatus.OPEN, EBillStatus.BILL_REQUESTED))
                 .orElseThrow(() -> new ResourceNotFoundException("Bill", sourceTable.getId()));
+
+        requireNoDiscount(sourceBill, destinationBill);
 
         List<TableBillItem> sourceItems = tableBillItemRepo.findByTableBillIdAndStatus(sourceBill.getId(), ETableBillItemStatus.ACTIVE);
         if (sourceItems.isEmpty()) {
@@ -339,14 +344,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     private void recalculateBillTotals(TableBill bill) {
-        BigDecimal subtotal = tableBillItemRepo.sumLineTotalsByBillId(bill.getId());
-        bill.setSubtotal(subtotal);
-
-        //TODO: Update with Tax percentages and discount implementation
-        bill.setDiscountAmount(BigDecimal.ZERO);
-        bill.setTaxAmount(BigDecimal.ZERO);
-
-        bill.setTotalAmount(subtotal);
+        applyTotals(bill, tableBillItemRepo.sumLineTotalsByBillId(bill.getId()));
         tableBillRepo.save(bill);
     }
 
@@ -357,12 +355,43 @@ public class OrderServiceImpl implements OrderService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, RoundingMode.HALF_UP);
 
-        // TODO: discount and tax. Until then the total is the subtotal.
-        bill.setSubtotal(subtotal);
-        bill.setDiscountAmount(BigDecimal.ZERO);
-        bill.setTaxAmount(BigDecimal.ZERO);
-        bill.setTotalAmount(subtotal);
+        applyTotals(bill, subtotal);
         // managed entity: dirty checking persists this on commit
+    }
+
+    /**
+     * Subtotal, discount and total of a bill. A discount rule (percent or fixed amount) follows the items: a percentage
+     * is recomputed on the new subtotal, a fixed amount stays. If the items fall to or below a fixed discount (after
+     * voids) the discount no longer applies and is dropped, so a bill can never end up with nothing to pay.
+     * Tax is not implemented yet and stays zero.
+     */
+    private void applyTotals(TableBill bill, BigDecimal subtotal) {
+        bill.setSubtotal(subtotal);
+        BigDecimal discount = BigDecimal.ZERO.setScale(2);
+        if (bill.getDiscountType() != null) {
+            if (subtotal.signum() <= 0 || DiscountMath.consumesWholeSubtotal(bill.getDiscountType(), bill.getDiscountValue(), subtotal)) {
+                bill.setDiscountType(null);
+                bill.setDiscountValue(null);
+                bill.setDiscountReason(null);
+                bill.setDiscountedByUserId(null);
+                bill.setDiscountedAt(null);
+            } else {
+                discount = DiscountMath.amount(bill.getDiscountType(), bill.getDiscountValue(), subtotal);
+            }
+        }
+        bill.setDiscountAmount(discount);
+        bill.setTaxAmount(BigDecimal.ZERO);
+        bill.setTotalAmount(subtotal.subtract(discount));
+    }
+
+    /** Moving items between bills would leave a discount on the wrong bill: it must be removed first. */
+    private static void requireNoDiscount(TableBill... bills) {
+        for (TableBill b : bills) {
+            if (b.getDiscountType() != null) {
+                throw new BusinessRuleViolationException("DISCOUNT_BLOCKS_MOVE",
+                        "Remove the discount from bill " + b.getBillNo() + " before splitting or merging tables");
+            }
+        }
     }
 
     private BigDecimal calculateDiscount(TableBill bill, BigDecimal subtotal) {

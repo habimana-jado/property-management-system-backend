@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import rw.afriteck.pms.common.audit.Auditable;
 import rw.afriteck.pms.common.tenant.AuditableTenantOwned;
+import rw.afriteck.pms.common.discount.EDiscountType;
 import rw.afriteck.pms.restaurant.enums.EBillStatus;
 
 import java.math.BigDecimal;
@@ -36,6 +37,23 @@ public class TableBill extends AuditableTenantOwned {
     private BigDecimal discountAmount;
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
+
+    /** The discount rule (the money value is {@code discountAmount}, recomputed whenever the items change). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "discount_type", length = 20)
+    private EDiscountType discountType;
+
+    @Column(name = "discount_value", precision = 10, scale = 2)
+    private BigDecimal discountValue;
+
+    @Column(name = "discount_reason")
+    private String discountReason;
+
+    @Column(name = "discounted_by_user_id")
+    private UUID discountedByUserId;
+
+    @Column(name = "discounted_at")
+    private Instant discountedAt;
 
     @Column(name = "merged_into_bill_id")
     private UUID mergedIntoBillId;

@@ -15,6 +15,7 @@ INSERT INTO permissions (id, code, description) VALUES
   (gen_random_uuid(), 'RESTAURANT_BILL_PAY',          'Record payments on a bill'),
   (gen_random_uuid(), 'RESTAURANT_BILL_VOID_ITEM',    'Void an item on a bill'),
   (gen_random_uuid(), 'RESTAURANT_BILL_COMP',         'Comp a bill'),
+  (gen_random_uuid(), 'RESTAURANT_BILL_DISCOUNT',     'Give a discount on a bill'),
   (gen_random_uuid(), 'RESTAURANT_TABLE_SPLIT_MERGE', 'Split and merge tables'),
   (gen_random_uuid(), 'RESTAURANT_TAKINGS_VIEW_ALL',  'See every cashier''s daily takings'),
   -- pos
@@ -27,6 +28,7 @@ INSERT INTO permissions (id, code, description) VALUES
   (gen_random_uuid(), 'POS_SALE_VIEW',        'View POS sales'),
   (gen_random_uuid(), 'POS_SALE_CREATE',      'Ring up and complete POS sales'),
   (gen_random_uuid(), 'POS_SALE_CANCEL',      'Cancel POS sales'),
+  (gen_random_uuid(), 'POS_SALE_DISCOUNT',    'Give a discount on a POS sale'),
   -- credit
   (gen_random_uuid(), 'CREDIT_CUSTOMER_VIEW',   'Look up credit customers'),
   (gen_random_uuid(), 'CREDIT_CUSTOMER_MANAGE', 'Create and edit credit customers and limits'),

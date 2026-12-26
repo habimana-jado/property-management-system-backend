@@ -4,6 +4,8 @@ import org.springframework.transaction.annotation.Transactional;
 import rw.afriteck.pms.restaurant.dtos.*;
 
 import org.springframework.data.domain.Page;
+import rw.afriteck.pms.common.discount.ApplyDiscountRequest;
+import rw.afriteck.pms.common.discount.DiscountInfo;
 import org.springframework.data.domain.Pageable;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,4 +29,16 @@ public interface TableBillService {
 
     /** One bill with its lines, payments and how it was closed (branch-checked). */
     BillDetailResponse getBillDetail(UUID tableBillId);
+
+    /**
+     * Gives the bill a whole-bill discount (percent or fixed amount) with a reason, replacing any earlier one. Only an
+     * unpaid OPEN / BILL_REQUESTED bill qualifies: a discount after money has been received would change what is owed.
+     */
+    DiscountInfo applyDiscount(UUID tableBillId, ApplyDiscountRequest request);
+
+    /** Takes the discount off again (same state rules as applying it). */
+    DiscountInfo removeDiscount(UUID tableBillId);
+
+    /** The discount of a bill (type is null when there is none). Branch-checked. */
+    DiscountInfo discountOf(UUID tableBillId);
 }

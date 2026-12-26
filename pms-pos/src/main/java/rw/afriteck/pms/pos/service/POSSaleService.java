@@ -33,6 +33,18 @@ public interface POSSaleService {
 
     POSSaleResponse findById(UUID saleId);
 
+    /**
+     * Gives a DRAFT sale a whole-sale discount (percent or fixed amount) with a reason, replacing any earlier one.
+     * The discount follows the cart: a percentage is recomputed when items change, a fixed amount stays.
+     */
+    POSSaleResponse applyDiscount(UUID saleId, rw.afriteck.pms.common.discount.ApplyDiscountRequest request);
+
+    /** Takes the discount off a DRAFT sale. */
+    POSSaleResponse removeDiscount(UUID saleId);
+
+    /** The discount rule, amount and reason of a sale (type is null when there is none). Branch-checked. */
+    rw.afriteck.pms.common.discount.DiscountInfo discountOf(UUID saleId);
+
     /** How a sale was paid: the payments by method and the amount put on credit. */
     POSSalePaymentsResponse paymentsOf(UUID saleId);
 

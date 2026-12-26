@@ -16,6 +16,8 @@ public final class PosPermissions {
         public static final String SALE_VIEW       = "POS_SALE_VIEW";
         public static final String SALE_CREATE     = "POS_SALE_CREATE";
         public static final String SALE_CANCEL     = "POS_SALE_CANCEL";
+        /** Give a whole-sale discount (percent or fixed amount) before the sale is paid. */
+        public static final String SALE_DISCOUNT   = "POS_SALE_DISCOUNT";
     }
 
     public static final class Has {
@@ -29,6 +31,7 @@ public final class PosPermissions {
         public static final String SALE_VIEW       = "hasAuthority('" + Code.SALE_VIEW + "')";
         public static final String SALE_CREATE     = "hasAuthority('" + Code.SALE_CREATE + "')";
         public static final String SALE_CANCEL     = "hasAuthority('" + Code.SALE_CANCEL + "')";
+        public static final String SALE_DISCOUNT   = "hasAuthority('" + Code.SALE_DISCOUNT + "')";
         public static final String COMPLETE_ON_CREDIT = "hasAuthority('" + Code.SALE_CREATE + "') and hasAuthority('"
                 + CreditPermissions.Code.GRANT + "')";
     }

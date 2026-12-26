@@ -16,6 +16,7 @@ import rw.afriteck.pms.property.service.HotelService;
 import rw.afriteck.pms.restaurant.dtos.*;
 import rw.afriteck.pms.restaurant.security.RestaurantPermissions;
 import rw.afriteck.pms.restaurant.service.*;
+import rw.afriteck.pms.web.support.DiscountForm;
 import rw.afriteck.pms.web.support.Flash;
 import rw.afriteck.pms.web.support.UiUser;
 
@@ -65,6 +66,10 @@ class TableController {
 
         TableActions actions = TableActions.compute(table, bill, others, user::has);
 
+        // the discount rule (percent / amount, reason) is only needed when the bill carries one
+        if (bill != null && bill.discountAmount() != null && bill.discountAmount().signum() > 0) {
+            bills.findActiveBillId(tableId).ifPresent(id -> model.addAttribute("discount", bills.discountOf(id)));
+        }
         model.addAttribute("table", table);
         model.addAttribute("bill", bill);
         model.addAttribute("actions", actions);
@@ -134,6 +139,9 @@ class TableController {
         try {
             BillSnapshotResponse snapshot = bills.requestBillItemsCombined(tableId);
             model.addAttribute("snapshot", snapshot);
+            if (snapshot.discountAmount() != null && snapshot.discountAmount().signum() > 0) {
+                bills.findActiveBillId(tableId).ifPresent(id -> model.addAttribute("discount", bills.discountOf(id)));
+            }
             model.addAttribute("tableId", tableId);
             model.addAttribute("hotelName", hotels.findCurrent().hotelName());
             model.addAttribute("printedAt", LocalDateTime.now().format(PRINTED));
@@ -152,6 +160,23 @@ class TableController {
         }
         return act(tableId, ra, "restaurant.payment.recorded", () -> bills.recordPayment(activeBillId(tableId),
                 new RecordPaymentRequest(form.getAmount(), form.getMethod(), blankToNull(form.getReference()))));
+    }
+
+    /** A whole-bill discount (percent or amount) with a reason; only before any payment. */
+    @PostMapping("/discount")
+    @PreAuthorize(RestaurantPermissions.Has.BILL_DISCOUNT)
+    String discount(@PathVariable UUID tableId, @Valid @ModelAttribute DiscountForm form, BindingResult result,
+                    RedirectAttributes ra) {
+        if (result.hasErrors()) {
+            return back(tableId, ra, Flash.error("restaurant.discount.invalid"));
+        }
+        return act(tableId, ra, "restaurant.discount.applied", () -> bills.applyDiscount(activeBillId(tableId), form.toRequest()));
+    }
+
+    @PostMapping("/discount/remove")
+    @PreAuthorize(RestaurantPermissions.Has.BILL_DISCOUNT)
+    String removeDiscount(@PathVariable UUID tableId, RedirectAttributes ra) {
+        return act(tableId, ra, "restaurant.discount.removed", () -> bills.removeDiscount(activeBillId(tableId)));
     }
 
     @PostMapping("/comp")

@@ -24,6 +24,7 @@ import rw.afriteck.pms.pos.service.POSProductService;
 import rw.afriteck.pms.pos.service.POSSaleService;
 import rw.afriteck.pms.pos.service.POSTerminalService;
 import rw.afriteck.pms.property.service.HotelService;
+import rw.afriteck.pms.web.support.DiscountForm;
 import rw.afriteck.pms.web.support.Flash;
 import rw.afriteck.pms.web.support.Htmx;
 import rw.afriteck.pms.web.support.PageView;
@@ -78,6 +79,8 @@ class SaleController {
         model.addAttribute("editable", editable);
         model.addAttribute("canCancel", uiUser.has(PosPermissions.Code.SALE_CANCEL));
         model.addAttribute("canSell", uiUser.has(PosPermissions.Code.SALE_CREATE));
+        model.addAttribute("canDiscount", editable && uiUser.has(PosPermissions.Code.SALE_DISCOUNT));
+        model.addAttribute("discount", sale.discountTotal().signum() > 0 ? sales.discountOf(saleId) : null);
         model.addAttribute("cashierName", staffNames.forBranch(terminal.hotelBranchId()).getOrDefault(sale.cashierId(), "-"));
         if (editable) {
             model.addAttribute("categories", activeCategories(terminal.hotelBranchId()));
@@ -140,6 +143,23 @@ class SaleController {
     }
 
     // ------------------------------------------------------------------ hold / resume / cancel
+
+    /** A whole-sale discount (percent or amount) with a reason, while the sale is still in the cart. */
+    @PostMapping("/sales/{saleId}/discount")
+    @PreAuthorize(PosPermissions.Has.SALE_DISCOUNT)
+    String discount(@PathVariable UUID saleId, @Valid @ModelAttribute DiscountForm form, BindingResult result,
+                    RedirectAttributes ra) {
+        if (result.hasErrors()) {
+            return flash(ra, Flash.error("pos.discount.invalid"), "/pos/sales/" + saleId);
+        }
+        return act(ra, "pos.discount.applied", "/pos/sales/" + saleId, () -> sales.applyDiscount(saleId, form.toRequest()), "/pos/sales/" + saleId);
+    }
+
+    @PostMapping("/sales/{saleId}/discount/remove")
+    @PreAuthorize(PosPermissions.Has.SALE_DISCOUNT)
+    String removeDiscount(@PathVariable UUID saleId, RedirectAttributes ra) {
+        return act(ra, "pos.discount.removed", "/pos/sales/" + saleId, () -> sales.removeDiscount(saleId), "/pos/sales/" + saleId);
+    }
 
     @PostMapping("/sales/{saleId}/hold")
     @PreAuthorize(PosPermissions.Has.SALE_CREATE)
@@ -208,6 +228,7 @@ class SaleController {
         POSTerminalResponse terminal = terminals.findById(sale.terminalId());
         model.addAttribute("sale", sale);
         model.addAttribute("payments", sales.paymentsOf(saleId));
+        model.addAttribute("discount", sale.discountTotal().signum() > 0 ? sales.discountOf(saleId) : null);
         model.addAttribute("terminal", terminal);
         model.addAttribute("hotelName", hotels.findCurrent().hotelName());
         model.addAttribute("cashierName", staffNames.forBranch(terminal.hotelBranchId()).getOrDefault(sale.cashierId(), "-"));
@@ -225,6 +246,8 @@ class SaleController {
             model.addAttribute("editable", sale.status() == ESaleStatus.DRAFT);
             model.addAttribute("canCancel", uiUser.has(PosPermissions.Code.SALE_CANCEL));
             model.addAttribute("canSell", true);
+            model.addAttribute("canDiscount", sale.status() == ESaleStatus.DRAFT && uiUser.has(PosPermissions.Code.SALE_DISCOUNT));
+            model.addAttribute("discount", sale.discountTotal().signum() > 0 ? sales.discountOf(saleId) : null);
             return "pos/sell :: cart";
         }
         return "redirect:/pos/sales/" + saleId;

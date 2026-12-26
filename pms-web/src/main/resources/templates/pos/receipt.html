@@ -47,7 +47,9 @@
                             </tr>
                             </tbody>
                             <tfoot>
-                            <tr th:if="${sale.discountTotal().signum() > 0}"><td colspan="3" class="text-right" th:text="#{pos.cart.discount}">Discount</td>
+                            <tr th:if="${sale.discountTotal().signum() > 0}"><td colspan="3" class="text-right">
+                                <span th:if="${discount != null and discount.type() != null and discount.type().name() == 'PERCENT'}" th:text="#{pos.discount.percent(${discount.value().stripTrailingZeros().toPlainString()})}">Discount (10%)</span>
+                                <span th:unless="${discount != null and discount.type() != null and discount.type().name() == 'PERCENT'}" th:text="#{pos.cart.discount}">Discount</span></td>
                                 <td class="text-right" th:text="${'-' + #numbers.formatDecimal(sale.discountTotal(),1,'COMMA',2,'POINT')}">0.00</td></tr>
                             <tr th:if="${sale.taxTotal().signum() > 0}"><td colspan="3" class="text-right" th:text="#{pos.cart.tax}">Tax</td>
                                 <td class="text-right" th:text="${#numbers.formatDecimal(sale.taxTotal(),1,'COMMA',2,'POINT')}">0.00</td></tr>

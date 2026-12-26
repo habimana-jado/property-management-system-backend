@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DefaultRolesTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"CREDIT_GRANT", "CREDIT_WRITE_OFF", "RESTAURANT_BILL_COMP", "RESTAURANT_BILL_VOID_ITEM",
+    @ValueSource(strings = {"CREDIT_GRANT", "CREDIT_WRITE_OFF", "RESTAURANT_BILL_COMP", "RESTAURANT_BILL_VOID_ITEM", "RESTAURANT_BILL_DISCOUNT", "POS_SALE_DISCOUNT",
             "EXPENSE_CATEGORY_MANAGE", "EXPENSE_BILL_CANCEL", "EXPENSE_PAYMENT_VOID", "STOCK_STOCKTAKE_APPROVE", "STOCK_ADJUSTMENT_POST", "STOCK_WRITE_OFF_POST",
             "RESTAURANT_TAKINGS_VIEW_ALL"})
     void sensitivePermissionsStayWithManagersAndAdmins(String permission) {

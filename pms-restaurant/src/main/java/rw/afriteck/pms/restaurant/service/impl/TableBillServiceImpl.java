@@ -12,8 +12,12 @@ import rw.afriteck.pms.restaurant.model.Restaurant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import rw.afriteck.pms.common.discount.ApplyDiscountRequest;
+import rw.afriteck.pms.common.discount.DiscountInfo;
+import rw.afriteck.pms.common.discount.DiscountMath;
 import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
 import rw.afriteck.pms.common.exception.ResourceNotFoundException;
+import rw.afriteck.pms.common.security.CurrentUserService;
 import rw.afriteck.pms.credit.dtos.GrantCreditRequest;
 import rw.afriteck.pms.credit.service.CreditService;
 import rw.afriteck.pms.payment.dtos.PaymentResult;
@@ -52,6 +56,7 @@ public class TableBillServiceImpl implements TableBillService {
     private final PaymentService paymentService;
     private final CreditService creditService;
     private final RestaurantBranchAccess branchAccess;
+    private final CurrentUserService currentUserService;
 
     @Override
     @Transactional
@@ -182,6 +187,72 @@ public class TableBillServiceImpl implements TableBillService {
         bill.getTableMaster().setTableStatus(ETableStatus.AVAILABLE);
 
         return tableBillResponseMapper.toTableBillResponse(bill, bill.getTableMaster(), activeItems, BigDecimal.ZERO, bill.getTotalAmount());
+    }
+
+    @Override
+    @Transactional
+    public DiscountInfo applyDiscount(UUID tableBillId, ApplyDiscountRequest request) {
+        TableBill bill = tableBillRepo.findByIdForUpdate(tableBillId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bill", tableBillId));
+        branchAccess.require(bill);
+        requireDiscountable(bill);
+        DiscountMath.validate(request, bill.getSubtotal());
+
+        BigDecimal amount = DiscountMath.amount(request.type(), request.value(), bill.getSubtotal());
+        bill.setDiscountType(request.type());
+        bill.setDiscountValue(request.value());
+        bill.setDiscountReason(request.reason().trim());
+        bill.setDiscountedByUserId(currentUserService.requireCurrentUserId());
+        bill.setDiscountedAt(Instant.now());
+        bill.setDiscountAmount(amount);
+        bill.setTotalAmount(bill.getSubtotal().add(bill.getTaxAmount()).subtract(amount));
+        return info(bill);
+    }
+
+    @Override
+    @Transactional
+    public DiscountInfo removeDiscount(UUID tableBillId) {
+        TableBill bill = tableBillRepo.findByIdForUpdate(tableBillId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bill", tableBillId));
+        branchAccess.require(bill);
+        requireDiscountable(bill);
+
+        bill.setDiscountType(null);
+        bill.setDiscountValue(null);
+        bill.setDiscountReason(null);
+        bill.setDiscountedByUserId(null);
+        bill.setDiscountedAt(null);
+        bill.setDiscountAmount(BigDecimal.ZERO.setScale(2));
+        bill.setTotalAmount(bill.getSubtotal().add(bill.getTaxAmount()));
+        return info(bill);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DiscountInfo discountOf(UUID tableBillId) {
+        TableBill bill = tableBillRepo.findById(tableBillId)
+                .orElseThrow(() -> new ResourceNotFoundException("Bill", tableBillId));
+        branchAccess.require(bill);
+        return info(bill);
+    }
+
+    /** A discount changes what is owed, so it is only allowed while nothing has been received. */
+    private void requireDiscountable(TableBill bill) {
+        if (bill.getBillStatus() != EBillStatus.OPEN && bill.getBillStatus() != EBillStatus.BILL_REQUESTED) {
+            throw new BusinessRuleViolationException("INVALID_BILL_STATE", "Only an active, unpaid bill can be discounted");
+        }
+        if (paymentService.sumPaidAmount(bill.getId(), EPayableType.TABLE_BILL).signum() > 0) {
+            throw new BusinessRuleViolationException("DISCOUNT_AFTER_PAYMENT",
+                    "This bill already has a payment, so its discount can no longer be changed");
+        }
+    }
+
+    private static DiscountInfo info(TableBill bill) {
+        if (bill.getDiscountType() == null) {
+            return DiscountInfo.none();
+        }
+        return new DiscountInfo(bill.getDiscountType(), bill.getDiscountValue(), bill.getDiscountAmount(),
+                bill.getDiscountReason(), bill.getDiscountedByUserId(), bill.getDiscountedAt());
     }
 
     @Transactional

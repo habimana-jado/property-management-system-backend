@@ -16,6 +16,8 @@ public final class RestaurantPermissions {
         public static final String BILL_PAY           = "RESTAURANT_BILL_PAY";
         public static final String BILL_VOID_ITEM     = "RESTAURANT_BILL_VOID_ITEM";
         public static final String BILL_COMP          = "RESTAURANT_BILL_COMP";
+        /** Give a whole-bill discount (percent or fixed amount) before any payment. */
+        public static final String BILL_DISCOUNT      = "RESTAURANT_BILL_DISCOUNT";
         public static final String TABLE_SPLIT_MERGE  = "RESTAURANT_TABLE_SPLIT_MERGE";
         /** See every cashier's daily takings, not only your own. */
         public static final String TAKINGS_VIEW_ALL   = "RESTAURANT_TAKINGS_VIEW_ALL";
@@ -32,6 +34,7 @@ public final class RestaurantPermissions {
         public static final String BILL_PAY           = "hasAuthority('" + Code.BILL_PAY + "')";
         public static final String BILL_VOID_ITEM     = "hasAuthority('" + Code.BILL_VOID_ITEM + "')";
         public static final String BILL_COMP          = "hasAuthority('" + Code.BILL_COMP + "')";
+        public static final String BILL_DISCOUNT      = "hasAuthority('" + Code.BILL_DISCOUNT + "')";
         public static final String TABLE_SPLIT_MERGE  = "hasAuthority('" + Code.TABLE_SPLIT_MERGE + "')";
         public static final String TAKINGS_VIEW_ALL   = "hasAuthority('" + Code.TAKINGS_VIEW_ALL + "')";
         /** Closing a bill on credit settles the bill's remainder and extends credit, so both are needed. */
