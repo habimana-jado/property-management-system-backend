@@ -34,6 +34,7 @@
         <module>pms-platform</module>
         <module>pms-expense</module>
         <module>pms-web</module>
+        <module>pms-notification</module>
     </modules>
 
     <dependencyManagement>
@@ -76,6 +77,11 @@
             <dependency>
                 <groupId>rw.afriteck.pms</groupId>
                 <artifactId>pms-stock</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>rw.afriteck.pms</groupId>
+                <artifactId>pms-notification</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

@@ -1,0 +1,8 @@
+[[${product}]]: email setup works
+
+This is a test message sent to [[${recipient}]].
+If you can read it, the system can send email and the sender settings are correct.
+
+--
+[[${product}]] [[${year}]]
+[# th:if="${!#strings.isEmpty(supportEmail)}"]Need help? Write to [[${supportEmail}]].[/]

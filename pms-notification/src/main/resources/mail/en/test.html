@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body style="font-family: Arial, Helvetica, sans-serif; color: #222; line-height: 1.5;">
+<h2 th:text="${product} + ': email setup works'">PMS: email setup works</h2>
+<p>This is a test message sent to <strong th:text="${recipient}">someone@example.com</strong>.</p>
+<p>If you can read it, the system can send email and the sender settings are correct.</p>
+<hr>
+<p style="font-size: 12px; color: #777;">
+    <span th:text="${product}">PMS</span> &middot; <span th:text="${year}">2027</span><br>
+    <span th:if="${!#strings.isEmpty(supportEmail)}">Need help? Write to <a th:href="'mailto:' + ${supportEmail}" th:text="${supportEmail}">support@example.com</a>.</span>
+</p>
+</body>
+</html>

@@ -19,6 +19,18 @@ spring:
     multipart:
       max-file-size: 2MB
       max-request-size: 2MB
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${PMS_MAIL_USERNAME:}
+    password: ${PMS_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
 
 app:
   jwt:
@@ -35,3 +47,10 @@ pms:
       password: root@1234567
       force-reset: false
   time-zone: Africa/Kigali
+  public-base-url: ${PMS_PUBLIC_BASE_URL:http://localhost:8081}
+  mail:
+    enabled: ${PMS_MAIL_ENABLED:true}
+    from: ${PMS_MAIL_USERNAME:}
+    from-name: ${PMS_MAIL_FROM_NAME:PMS}
+    product-name: ${PMS_PRODUCT_NAME:PMS}
+    support-address: ${PMS_SUPPORT_EMAIL:}      # placeholder: shown in every email footer once you set it
