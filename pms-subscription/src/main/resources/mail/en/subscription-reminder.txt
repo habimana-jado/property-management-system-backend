@@ -1,0 +1,9 @@
+[[${hotelName}]]
+
+Your [[${kind}]] of [[${product}]] ends [[${when}]] (last day: [[${endDate}]]).
+To keep working without interruption, renew before then. How to pay is on the subscription page:
+[[${baseUrl}]]/subscription
+
+--
+[[${product}]] [[${year}]]
+[# th:if="${!#strings.isEmpty(supportEmail)}"]Questions? Write to [[${supportEmail}]].[/]

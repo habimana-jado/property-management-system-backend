@@ -54,3 +54,11 @@ pms:
     from-name: ${PMS_MAIL_FROM_NAME:PMS}
     product-name: ${PMS_PRODUCT_NAME:PMS}
     support-address: ${PMS_SUPPORT_EMAIL:}      # placeholder: shown in every email footer once you set it
+  subscription:
+    default-plan: STANDARD
+    grace-days: 3          # everything still works, with warnings
+    read-only-days: 14     # then look-only; after that only the subscription page
+    pay-number: "0786938062"         # PLACEHOLDERS shown on the Subscription page; fill in when you have them
+    pay-name: "BERI"
+    pay-note: "Thank you"
+    pay-reference-prefix: PMS

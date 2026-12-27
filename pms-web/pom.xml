@@ -59,6 +59,11 @@
             <artifactId>pms-expense</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>rw.afriteck.pms</groupId>
+            <artifactId>pms-subscription</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

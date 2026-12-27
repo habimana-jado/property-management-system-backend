@@ -1,4 +1,4 @@
-package rw.afriteck.pms.migration;
+        package rw.afriteck.pms.migration;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
@@ -6,6 +6,7 @@ import rw.afriteck.pms.auth.security.AuthPermissions;
 import rw.afriteck.pms.auth.security.DefaultRoles;
 import rw.afriteck.pms.credit.security.CreditPermissions;
 import rw.afriteck.pms.expense.security.ExpensePermissions;
+import rw.afriteck.pms.subscription.security.SubscriptionPermissions;
 import rw.afriteck.pms.pos.security.PosPermissions;
 import rw.afriteck.pms.property.security.HotelPermissions;
 import rw.afriteck.pms.restaurant.security.RestaurantPermissions;
@@ -55,7 +56,8 @@ class PermissionCatalogTest {
         return codesIn(RestaurantPermissions.Code.class, PosPermissions.Code.class,
                 CreditPermissions.Code.class, AuthPermissions.Code.class,
                 HotelPermissions.Code.class, StockPermissions.Code.class,
-                ExpensePermissions.Code.class);
+                ExpensePermissions.Code.class,
+                SubscriptionPermissions.Code.class);
     }
 
     @Test

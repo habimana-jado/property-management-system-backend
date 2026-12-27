@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="banner" th:if="${subBanner != null}" class="alert mt-2"
+     th:classappend="${'alert-' + subBanner.level()}" role="alert">
+    <span th:text="#{${'subscription.banner.' + subBanner.key()}(${subBanner.days()}, ${subBanner.date()})}">Your trial ends soon.</span>
+    <a th:if="${subBanner.canOpen()}" th:href="@{/subscription}" class="alert-link ml-2" th:text="#{subscription.banner.open}">See how to pay</a>
+    <span th:unless="${subBanner.canOpen()}" class="ml-2" th:text="#{subscription.banner.askAdmin}">Ask your administrator.</span>
+</div>
+</body>
+</html>

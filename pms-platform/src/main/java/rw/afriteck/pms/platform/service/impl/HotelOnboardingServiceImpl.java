@@ -21,11 +21,16 @@ public class HotelOnboardingServiceImpl implements HotelOnboardingService {
 
     private final HotelService hotelService;
     private final HotelAccessProvisioningService provisioningService;
+    /** Optional: present when the subscription module is part of the application. */
+    private final org.springframework.beans.factory.ObjectProvider<rw.afriteck.pms.common.subscription.SubscriptionLifecycle> subscriptions;
 
     @Transactional
     @Override
     public OnboardHotelResponse onboard(OnboardHotelRequest request) {
         HotelResponse hotel = hotelService.create(request.hotel());
+        if (subscriptions != null) {
+            subscriptions.ifAvailable(s -> s.startTrial(hotel.id()));              // every new hotel starts a free trial
+        }
         ProvisionedAdmin admin = provisioningService.provisionHotelAdmin(hotel.id(), hotel.hotelCode(), request.admin());
         return new OnboardHotelResponse(hotel, admin.staffId(), admin.userId(), admin.username());
     }

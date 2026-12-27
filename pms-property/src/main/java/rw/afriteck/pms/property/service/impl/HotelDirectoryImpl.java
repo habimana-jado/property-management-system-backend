@@ -33,6 +33,18 @@ public class HotelDirectoryImpl implements HotelDirectory {
 
     @Override
     @Transactional(readOnly = true)
+    public String hotelNameOf(UUID hotelId) {
+        return hotelRepo.findHotelNameById(hotelId).orElse("");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String contactEmailOf(UUID hotelId) {
+        return hotelRepo.findEmailById(hotelId).orElse(null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public LocalTime businessDayStart(UUID hotelId) {
         return hotelRepo.findBusinessDayStartById(hotelId).orElse(LocalTime.MIDNIGHT);
     }

@@ -27,6 +27,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
 
+    /** Optional: only present when the subscription module is part of the application. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private rw.afriteck.pms.common.subscription.SubscriptionGate subscriptionGate;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
@@ -48,6 +52,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                 new UsernamePasswordAuthenticationToken(principal, null, grants));
                         if (principal.hotelId() != null) {
                             TenantContext.set(principal.hotelId());
+                            if (blockedBySubscription(request, response, principal.hotelId())) {
+                                return;
+                            }
                         }
                     }else if ("platform-access".equals(type)) {
                         PlatformPrincipal principal = new PlatformPrincipal(
@@ -66,6 +73,34 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         } finally {
             TenantContext.clear();
         }
+    }
+
+    /**
+     * Applies the subscription's access level to an API call: cancelled = nothing, payment-only = just the subscription
+     * and password endpoints, read-only = reads only (plus the same two groups). Answers 403 and tells the caller why.
+     */
+    private boolean blockedBySubscription(HttpServletRequest request, HttpServletResponse response, UUID hotelId) throws IOException {
+        if (subscriptionGate == null) {
+            return false;
+        }
+        var level = subscriptionGate.accessLevel(hotelId);
+        String path = request.getRequestURI();
+        boolean payOrPassword = path.startsWith("/api/v1/pms/subscription") || path.startsWith("/api/v1/pms/auth/");
+        String method = request.getMethod();
+        boolean read = "GET".equals(method) || "HEAD".equals(method) || "OPTIONS".equals(method);
+        String code = switch (level) {
+            case FULL -> null;
+            case BLOCKED -> "SUBSCRIPTION_CLOSED";
+            case PAYMENT_ONLY -> payOrPassword ? null : "SUBSCRIPTION_PAYMENT_REQUIRED";
+            case READ_ONLY -> read || payOrPassword ? null : "SUBSCRIPTION_READ_ONLY";
+        };
+        if (code == null) {
+            return false;
+        }
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setContentType("application/json");
+        response.getWriter().write("{\"errorCode\":\"" + code + "\",\"message\":\"Your subscription does not allow this. Open the subscription page to renew.\",\"status\":403}");
+        return true;
     }
 
     @SuppressWarnings("unchecked")

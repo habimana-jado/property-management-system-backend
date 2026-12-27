@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/base :: layout(~{::title}, ~{::content}, ~{}, 'subscription')}">
+<head><title th:text="#{subscription.title}">Subscription</title></head>
+<body>
+<th:block th:fragment="content">
+    <div class="row mt-3">
+        <div class="col-lg-8">
+            <div class="alert alert-warning" th:if="${locked == 'readonly'}" th:text="#{subscription.locked.readonly}">Read-only.</div>
+            <div class="alert alert-danger" th:if="${locked == 'payment'}" th:text="#{subscription.locked.payment}">Payment required.</div>
+
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap">
+                        <div class="card-title mb-0" th:text="#{subscription.title}">Subscription</div>
+                        <span class="badge badge-pill px-3 py-2"
+                              th:classappend="${sub.status().name() == 'ACTIVE' or sub.status().name() == 'TRIAL'} ? 'badge-success' : (${sub.status().name() == 'PAST_DUE'} ? 'badge-warning' : 'badge-danger')"
+                              th:text="#{${'subscription.status.' + sub.status()}}">Trial</span>
+                    </div>
+                    <hr>
+                    <p class="pms-muted" th:if="${sub.complimentary()}" th:text="#{subscription.complimentary}">Complimentary.</p>
+                    <dl class="row" th:unless="${sub.complimentary()}">
+                        <dt class="col-sm-4" th:text="#{subscription.plan}">Plan</dt>
+                        <dd class="col-sm-8">
+                            <span th:text="${sub.planName()}">Standard</span>
+                            <span class="pms-muted" th:if="${sub.monthlyPrice().signum() > 0}"
+                                  th:text="|(${#numbers.formatDecimal(sub.monthlyPrice(),1,'COMMA',0,'POINT')} ${sub.currency()} #{subscription.perMonth})|">(0 RWF per month)</span>
+                            <span class="pms-muted" th:unless="${sub.monthlyPrice().signum() > 0}" th:text="#{subscription.priceTbd}">Price to be announced</span>
+                        </dd>
+                        <dt class="col-sm-4" th:text="${sub.everPaid()} ? #{subscription.paidUntil} : #{subscription.trialUntil}">Until</dt>
+                        <dd class="col-sm-8">
+                            <span th:text="${sub.periodEnd()}">2027-03-10</span>
+                            <span class="pms-muted" th:if="${sub.daysLeft() >= 0}" th:text="#{subscription.daysLeft(${sub.daysLeft()})}">(5 days left)</span>
+                            <span class="text-warning" th:if="${sub.daysLeft() < 0}" th:text="#{subscription.expired}">ended</span>
+                        </dd>
+                        <dt class="col-sm-4" th:text="#{subscription.access}">What works</dt>
+                        <dd class="col-sm-8" th:text="#{${'subscription.access.' + sub.accessLevel()}}">Everything</dd>
+                        <th:block th:if="${sub.daysLeft() < 0}">
+                            <dt class="col-sm-4" th:text="#{subscription.timeline}">Timeline</dt>
+                            <dd class="col-sm-8">
+                                <div th:text="#{subscription.timeline.grace(${sub.graceEnd()})}">grace</div>
+                                <div th:text="#{subscription.timeline.readonly(${sub.readOnlyEnd()})}">read-only</div>
+                                <div th:text="#{subscription.timeline.suspended}">suspended</div>
+                            </dd>
+                        </th:block>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card" th:unless="${sub.complimentary()}">
+                <div class="card-body">
+                    <div class="card-title" th:text="#{subscription.howToPay}">How to pay</div>
+                    <hr>
+                    <th:block th:if="${!#strings.isEmpty(payNumber)}">
+                        <dl class="row">
+                            <dt class="col-sm-4" th:text="#{subscription.payTo}">Pay to</dt>
+                            <dd class="col-sm-8"><strong th:text="${payNumber}">0788 000 000</strong>
+                                <span th:if="${!#strings.isEmpty(payName)}" th:text="|(${payName})|">(Name)</span></dd>
+                            <dt class="col-sm-4" th:text="#{subscription.reference}">Reference</dt>
+                            <dd class="col-sm-8"><strong th:text="${payReference}">PMS-LKS</strong>
+                                <div class="pms-muted" th:text="#{subscription.reference.hint}">Put this in the payment reference.</div></dd>
+                        </dl>
+                        <p th:if="${!#strings.isEmpty(payNote)}" th:text="${payNote}">Note</p>
+                    </th:block>
+                    <p class="pms-muted" th:if="${#strings.isEmpty(payNumber)}" th:text="#{subscription.payPending}">Payment details will be shown here.</p>
+                    <p class="pms-muted mb-0" th:text="#{subscription.afterPay}">After you pay, your period is extended once the payment is confirmed.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

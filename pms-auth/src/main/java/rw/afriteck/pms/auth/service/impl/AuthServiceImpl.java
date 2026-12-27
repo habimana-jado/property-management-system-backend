@@ -40,6 +40,8 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenProvider tokenProvider;
     private final HotelDirectory hotelDirectory;
     private final PasswordEncoder passwordEncoder;
+    /** Optional: only present when the subscription module is part of the application. */
+    private final org.springframework.beans.factory.ObjectProvider<rw.afriteck.pms.common.subscription.SubscriptionGate> subscriptionGate;
 
     @Override
     @Transactional
@@ -140,6 +142,11 @@ public class AuthServiceImpl implements AuthService {
         }
         if (!hotelDirectory.isHotelActive(hotelId)) {
             throw new ForbiddenException("HOTEL_SUSPENDED", "This hotel's account is not active");
+        }
+        // a cancelled subscription refuses sign-in; a suspended or read-only one may sign in to see and pay
+        var gate = subscriptionGate == null ? null : subscriptionGate.getIfAvailable();
+        if (gate != null && gate.accessLevel(hotelId) == rw.afriteck.pms.common.subscription.AccessLevel.BLOCKED) {
+            throw new ForbiddenException("SUBSCRIPTION_CLOSED", "This subscription has been cancelled");
         }
     }
 

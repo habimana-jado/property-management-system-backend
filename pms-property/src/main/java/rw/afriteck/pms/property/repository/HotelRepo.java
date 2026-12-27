@@ -19,6 +19,12 @@ public interface HotelRepo extends JpaRepository<Hotel, UUID> {
     @Query("select h.businessDayStart from Hotel h where h.id = :id")
     Optional<LocalTime> findBusinessDayStartById(@Param("id") UUID id);
 
+    @Query("select h.hotelName from Hotel h where h.id = :id")
+    Optional<String> findHotelNameById(@Param("id") UUID id);
+
+    @Query("select h.email from Hotel h where h.id = :id")
+    Optional<String> findEmailById(@Param("id") UUID id);
+
     @Query("select h.hotelCode from Hotel h where h.id = :id")
     Optional<String> findHotelCodeById(@Param("id") UUID id);
 }

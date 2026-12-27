@@ -73,8 +73,14 @@ public class EmailTemplates {
 
     private String subject(String code, String lang, Map<String, Object> variables) {
         Properties subjects = new Properties();
-        try (InputStream in = new ClassPathResource("mail/" + lang + "/subjects.properties").getInputStream()) {
-            subjects.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+        try {
+            // every module may ship its own mail/<language>/subjects*.properties; all of them are read
+            for (org.springframework.core.io.Resource r : new org.springframework.core.io.support.PathMatchingResourcePatternResolver()
+                    .getResources("classpath*:mail/" + lang + "/subjects*.properties")) {
+                try (InputStream in = r.getInputStream()) {
+                    subjects.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+                }
+            }
         } catch (IOException e) {
             throw new IllegalStateException("Cannot read the email subjects for " + lang, e);
         }

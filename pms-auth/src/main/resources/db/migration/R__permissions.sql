@@ -6,6 +6,7 @@
 
 INSERT INTO permissions (id, code, description) VALUES
   -- restaurant
+  (gen_random_uuid(), 'SUBSCRIPTION_VIEW',            'See the subscription, its dates and how to pay'),
   (gen_random_uuid(), 'RESTAURANT_SETUP_VIEW',        'View restaurants, tables, menu categories and menu items'),
   (gen_random_uuid(), 'RESTAURANT_SETUP_MANAGE',      'Create and edit restaurants, tables, menu categories and menu items'),
   (gen_random_uuid(), 'RESTAURANT_MENU_PRICE_MANAGE', 'Change menu item prices'),

@@ -1,0 +1,9 @@
+[[${hotelName}]]
+
+Your account is now read-only: you can look at your data but not change it.
+Renew before [[${readOnlyEnd}]] to keep access. After that only the payment page stays open. Nothing is deleted.
+[[${baseUrl}]]/subscription
+
+--
+[[${product}]] [[${year}]]
+[# th:if="${!#strings.isEmpty(supportEmail)}"]Questions? Write to [[${supportEmail}]].[/]

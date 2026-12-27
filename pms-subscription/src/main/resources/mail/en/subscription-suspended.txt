@@ -1,0 +1,9 @@
+[[${hotelName}]]
+
+Your account is suspended. Only the subscription page is available.
+Pay to restore full access straight away. Your data is kept.
+[[${baseUrl}]]/subscription
+
+--
+[[${product}]] [[${year}]]
+[# th:if="${!#strings.isEmpty(supportEmail)}"]Questions? Write to [[${supportEmail}]].[/]

@@ -1,0 +1,9 @@
+[[${hotelName}]]
+
+Your [[${kind}]] ended on [[${endDate}]] and no payment has been received yet.
+Everything still works until [[${graceEnd}]]. After that the account becomes read-only. Please renew now:
+[[${baseUrl}]]/subscription
+
+--
+[[${product}]] [[${year}]]
+[# th:if="${!#strings.isEmpty(supportEmail)}"]Questions? Write to [[${supportEmail}]].[/]

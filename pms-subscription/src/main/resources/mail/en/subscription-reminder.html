@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body style="font-family: Arial, Helvetica, sans-serif; color: #222; line-height: 1.5;">
+<h2 th:text="${hotelName}">Hotel</h2>
+<p>Your <span th:text="${kind}">trial</span> of <span th:text="${product}">PMS</span> ends <strong th:text="${when}">in 3 days</strong> (last day: <span th:text="${endDate}">2027-03-10</span>).</p>
+<p>To keep working without interruption, renew before then. How to pay is on the subscription page.</p>
+<p><a th:href="${baseUrl} + '/subscription'" th:text="${baseUrl} + '/subscription'">/subscription</a></p>
+<hr>
+<p style="font-size: 12px; color: #777;">
+    <span th:text="${product}">PMS</span> &middot; <span th:text="${year}">2027</span><br>
+    <span th:if="${!#strings.isEmpty(supportEmail)}">Questions? Write to <a th:href="'mailto:' + ${supportEmail}" th:text="${supportEmail}">support@example.com</a>.</span>
+</p>
+</body>
+</html>
