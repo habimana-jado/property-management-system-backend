@@ -17,6 +17,18 @@ public class UiLinks {
         return base().replaceQueryParam("page", page).build().toUriString();
     }
 
+    /**
+     * The current page with {@code ?lang=code}: the language interceptor stores the choice and comes straight back here.
+     * A page that was reached by a form post has no address that can be opened again, so its switch goes to the home page.
+     */
+    public String language(String code) {
+        var attrs = (ServletRequestAttributes) RequestContextHolder.currentRequestAttributes();
+        if (!"GET".equalsIgnoreCase(attrs.getRequest().getMethod())) {
+            return "/?lang=" + code;
+        }
+        return base().replaceQueryParam("lang", code).build().toUriString();
+    }
+
     public String sort(String field) {
         String dir = (field + ",asc").equals(param("sort")) ? "desc" : "asc";
         return base().replaceQueryParam("sort", field + "," + dir).replaceQueryParam("page", 0).build().toUriString();

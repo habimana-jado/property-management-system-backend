@@ -12,6 +12,7 @@ spring:
   flyway:
     enabled: true
   messages:
+    fallback-to-system-locale: false      # a missing Kinyarwanda text falls back to English, never to the server language
     basename: i18n/common,i18n/hotel,i18n/restaurant,i18n/setup,i18n/staff,i18n/stock,i18n/pos,i18n/credit,i18n/expense
   profiles:
     active: local

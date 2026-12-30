@@ -12,6 +12,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import rw.afriteck.pms.common.enums.EPaymentMethod;
 import rw.afriteck.pms.common.exception.BusinessException;
 import rw.afriteck.pms.common.exception.BusinessRuleViolationException;
+import rw.afriteck.pms.credit.security.CreditPermissions;
 import rw.afriteck.pms.property.service.HotelService;
 import rw.afriteck.pms.restaurant.dtos.*;
 import rw.afriteck.pms.restaurant.security.RestaurantPermissions;
@@ -116,7 +117,7 @@ class TableController {
             ra.addFlashAttribute("ticket", placed);                        // shown once, printable for kitchen and bar
             return back(tableId, ra, Flash.success("restaurant.order.placed", placed.billNo()));
         } catch (BusinessException e) {
-            return back(tableId, ra, Flash.errorText(e.getMessage()));
+            return back(tableId, ra, Flash.of(e));
         }
     }
 
@@ -147,7 +148,7 @@ class TableController {
             model.addAttribute("printedAt", LocalDateTime.now().format(PRINTED));
             return "restaurant/bill-print";
         } catch (BusinessException e) {
-            return back(tableId, ra, Flash.errorText(e.getMessage()));
+            return back(tableId, ra, Flash.of(e));
         }
     }
 
@@ -240,7 +241,7 @@ class TableController {
             call.get();
             return back(tableId, ra, Flash.success(okKey));
         } catch (BusinessException e) {
-            return back(tableId, ra, Flash.errorText(e.getMessage()));
+            return back(tableId, ra, Flash.of(e));
         }
     }
 

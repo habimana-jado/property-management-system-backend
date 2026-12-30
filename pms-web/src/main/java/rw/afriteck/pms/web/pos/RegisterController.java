@@ -7,7 +7,10 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import rw.afriteck.pms.auth.security.StaffPrincipal;
 import rw.afriteck.pms.common.enums.ERecordStatus;
@@ -21,11 +24,7 @@ import rw.afriteck.pms.pos.service.POSTerminalService;
 import rw.afriteck.pms.web.support.Flash;
 import rw.afriteck.pms.web.support.UiUser;
 
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * The cashier's starting point: the terminals of the account's branch, each with its open shift (if any), the sales
@@ -92,7 +91,7 @@ class RegisterController {
             sessions.open(new OpenRegisterSessionRequest(terminalId, form.getAmount()));
             return flash(ra, Flash.success("pos.session.openedOk"), "/pos/register");
         } catch (BusinessException e) {
-            return flash(ra, Flash.errorText(e.getMessage()), "/pos/register");
+            return flash(ra, Flash.of(e), "/pos/register");
         }
     }
 
@@ -109,7 +108,7 @@ class RegisterController {
             return flash(ra, closed.hasDifference() ? Flash.error("pos.session.closedDiff") : Flash.success("pos.session.closedOk"),
                     "/pos/sessions/" + sessionId);
         } catch (BusinessException e) {
-            return flash(ra, Flash.errorText(e.getMessage()), "/pos/register");
+            return flash(ra, Flash.of(e), "/pos/register");
         }
     }
 
@@ -132,7 +131,7 @@ class RegisterController {
                     .orElseGet(() -> sales.create(new CreateSaleRequest(terminalId, null)).id());
             return "redirect:/pos/sales/" + saleId;
         } catch (BusinessException e) {
-            return flash(ra, Flash.errorText(e.getMessage()), "/pos/register");
+            return flash(ra, Flash.of(e), "/pos/register");
         }
     }
 

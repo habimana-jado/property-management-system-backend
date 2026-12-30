@@ -12,11 +12,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import rw.afriteck.pms.auth.dtos.RoleResponse;
-import rw.afriteck.pms.auth.dtos.StaffRegistrationRequest;
-import rw.afriteck.pms.auth.dtos.StaffResponse;
-import rw.afriteck.pms.auth.dtos.TemporaryPasswordResponse;
-import rw.afriteck.pms.auth.dtos.UpdateStaffProfileRequest;
+import rw.afriteck.pms.auth.dtos.*;
 import rw.afriteck.pms.auth.helpers.PrivilegeRules;
 import rw.afriteck.pms.auth.helpers.TemporaryPasswords;
 import rw.afriteck.pms.auth.security.AuthPermissions;
@@ -177,7 +173,7 @@ class StaffPageController {
             staff.updateRoles(id, form.getRoleIds());
             redirect.addFlashAttribute("flash", Flash.success("staff.roles.saved"));
         } catch (BusinessException | ForbiddenException e) {
-            redirect.addFlashAttribute("flash", Flash.errorText(e.getMessage()));
+            redirect.addFlashAttribute("flash", Flash.of(e));
         }
         return "redirect:/admin/staff/" + id + "/edit";
     }
@@ -204,7 +200,7 @@ class StaffPageController {
         try {
             redirect.addFlashAttribute("credentials", staff.resetPassword(id));
         } catch (BusinessException | ForbiddenException e) {
-            redirect.addFlashAttribute("flash", Flash.errorText(e.getMessage()));
+            redirect.addFlashAttribute("flash", Flash.of(e));
         }
         return "redirect:/admin/staff";
     }
@@ -222,7 +218,7 @@ class StaffPageController {
             staff.setAccountEnabled(id, enabled);
             redirect.addFlashAttribute("flash", Flash.success(enabled ? "staff.enabled" : "staff.disabled"));
         } catch (BusinessException | ForbiddenException e) {
-            redirect.addFlashAttribute("flash", Flash.errorText(e.getMessage()));
+            redirect.addFlashAttribute("flash", Flash.of(e));
         }
         return "redirect:/admin/staff/" + id + "/edit";
     }

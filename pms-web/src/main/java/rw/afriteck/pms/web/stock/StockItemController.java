@@ -162,7 +162,7 @@ class StockItemController {
             catalog.removePackaging(id, unitId);
             redirect.addFlashAttribute("flash", Flash.success("stock.packaging.removed"));
         } catch (BusinessException e) {
-            redirect.addFlashAttribute("flash", Flash.errorText(e.getMessage()));
+            redirect.addFlashAttribute("flash", Flash.of(e));
         }
         return "redirect:/stock/items/" + id + "/edit";
     }

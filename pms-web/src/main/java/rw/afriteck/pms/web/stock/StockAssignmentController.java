@@ -23,7 +23,10 @@ import rw.afriteck.pms.stock.web.security.StockPermissions;
 import rw.afriteck.pms.web.support.Flash;
 import rw.afriteck.pms.web.support.UiUser;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * Which store serves which outlet (a restaurant or a POS terminal). An outlet's DEFAULT store is the one its sales
@@ -85,7 +88,7 @@ class StockAssignmentController {
             action.run();
             redirect.addFlashAttribute("flash", Flash.success(successKey));
         } catch (BusinessException e) {
-            redirect.addFlashAttribute("flash", Flash.errorText(e.getMessage()));
+            redirect.addFlashAttribute("flash", Flash.of(e));
         }
         return "redirect:/stock/assignments";
     }

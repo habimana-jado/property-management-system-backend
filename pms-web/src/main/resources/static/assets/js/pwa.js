@@ -8,7 +8,7 @@
 
     // Offline banner
     var banner = document.createElement('div');
-    banner.textContent = 'You are offline. Changes cannot be saved until the connection returns.';
+    banner.textContent = window.PMS_T ? PMS_T('offline') : 'You are offline. Changes cannot be saved until the connection returns.';
     banner.style.cssText = 'display:none;position:fixed;top:0;left:0;right:0;z-index:99999;' +
         'background:#f39c12;color:#000;text-align:center;padding:4px 8px;font-size:13px';
     document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(banner); });
@@ -62,7 +62,7 @@
         }
 
         if (withInstallButton) {
-            el.appendChild(btn('Install', true, function () {
+            el.appendChild(btn(PMS_T('install'), true, function () {
                 el.remove();
                 if (!deferredPrompt) { return; }
                 deferredPrompt.prompt();
@@ -72,7 +72,7 @@
                 });
             }));
         }
-        el.appendChild(btn(withInstallButton ? 'Not now' : 'Got it', false, function () {
+        el.appendChild(btn(withInstallButton ? PMS_T('notNow') : PMS_T('gotIt'), false, function () {
             dismissFor(DISMISS_DAYS);
             el.remove();
         }));
@@ -85,7 +85,7 @@
         e.preventDefault();                       // stop Chrome's own mini-infobar
         deferredPrompt = e;
         if (!isStandalone() && !recentlyDismissed() && !onLoginPage) {
-            showInstallBanner('Install PMS on this device for quicker access.', true);
+            showInstallBanner(PMS_T('installPrompt'), true);
         }
     });
 
@@ -99,7 +99,7 @@
     var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
     if (isIos && !isStandalone() && !recentlyDismissed() && !onLoginPage) {
         document.addEventListener('DOMContentLoaded', function () {
-            showInstallBanner('To install: tap Share, then "Add to Home Screen".', false);
+            showInstallBanner(PMS_T('installIos'), false);
         });
     }
 })();

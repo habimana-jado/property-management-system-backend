@@ -71,7 +71,7 @@ class StockStocktakeController {
             redirect.addFlashAttribute("flash", Flash.success("stock.take.started"));
             return "redirect:/stock/stocktakes/" + id;
         } catch (BusinessException e) {
-            redirect.addFlashAttribute("flash", Flash.errorText(e.getMessage()));
+            redirect.addFlashAttribute("flash", Flash.of(e));
             return "redirect:/stock/stocktakes";
         }
     }
@@ -126,7 +126,7 @@ class StockStocktakeController {
             UUID doc = stocktakes.approve(id, me.staffId());
             redirect.addFlashAttribute("flash", Flash.success(doc == null ? "stock.take.approvedNoVariance" : "stock.take.approved"));
         } catch (BusinessException e) {
-            redirect.addFlashAttribute("flash", Flash.errorText(e.getMessage()));
+            redirect.addFlashAttribute("flash", Flash.of(e));
         }
         return "redirect:/stock/stocktakes/" + id;
     }
@@ -148,7 +148,7 @@ class StockStocktakeController {
             action.run();
             redirect.addFlashAttribute("flash", Flash.success(successKey));
         } catch (BusinessException e) {
-            redirect.addFlashAttribute("flash", Flash.errorText(e.getMessage()));
+            redirect.addFlashAttribute("flash", Flash.of(e));
         }
         return "redirect:/stock/stocktakes/" + id;
     }

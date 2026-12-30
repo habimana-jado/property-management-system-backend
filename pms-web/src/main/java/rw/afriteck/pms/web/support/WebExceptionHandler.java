@@ -1,8 +1,8 @@
 package rw.afriteck.pms.web.support;
 
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.extern.slf4j.Slf4j;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.access.AccessDeniedException;
@@ -23,6 +23,21 @@ import rw.afriteck.pms.common.exception.ResourceNotFoundException;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class WebExceptionHandler {
 
+    private final org.springframework.context.MessageSource messageSource;
+
+    public WebExceptionHandler(org.springframework.context.MessageSource messageSource) {
+        this.messageSource = messageSource;
+    }
+
+    /** The rule message in the user's language when the code has a translation, the service's own text otherwise. */
+    private String translated(Exception e) {
+        if (e instanceof BusinessException be && be.getErrorCode() != null) {
+            return messageSource.getMessage("error." + be.getErrorCode(), null, e.getMessage(),
+                    org.springframework.context.i18n.LocaleContextHolder.getLocale());
+        }
+        return e.getMessage();
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     String notFound(ResourceNotFoundException e, HttpServletResponse res, Model model) {
         res.setStatus(404);
@@ -33,7 +48,7 @@ public class WebExceptionHandler {
     @ExceptionHandler({ForbiddenException.class, AccessDeniedException.class})
     String forbidden(Exception e, HttpServletRequest req, HttpServletResponse res, Model model) {
         log.warn("Forbidden: {} {} ({}: {})", req.getMethod(), req.getRequestURI(), e.getClass().getSimpleName(), e.getMessage());
-        model.addAttribute("message", e.getMessage());
+        model.addAttribute("message", translated(e));
         if (Htmx.isRequest(req)) {                        // htmx ignores a 403 body, so show the reason as a toast
             res.setHeader("HX-Retarget", "#toast-area");
             res.setHeader("HX-Reswap", "beforeend");
@@ -52,7 +67,7 @@ public class WebExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     String business(BusinessException e, HttpServletRequest req, HttpServletResponse res, Model model) {
         log.info("Rule violation: {} {} ({})", req.getMethod(), req.getRequestURI(), e.getMessage());
-        model.addAttribute("message", e.getMessage());
+        model.addAttribute("message", translated(e));
         if (Htmx.isRequest(req)) {
             res.setHeader("HX-Retarget", "#toast-area");
             res.setHeader("HX-Reswap", "beforeend");

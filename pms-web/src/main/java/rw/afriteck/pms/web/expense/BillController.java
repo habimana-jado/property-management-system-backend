@@ -155,7 +155,7 @@ class BillController {
                     blankToNull(form.getReference()), form.getPaidOn()));
             return back(ra, id, Flash.success("expense.pay.done"));
         } catch (BusinessException e) {
-            return back(ra, id, Flash.errorText(e.getMessage()));
+            return back(ra, id, Flash.of(e));
         }
     }
 
@@ -170,7 +170,7 @@ class BillController {
             bills.voidPayment(id, paymentId, form.getReason());
             return back(ra, id, Flash.success("expense.void.done"));
         } catch (BusinessException e) {
-            return back(ra, id, Flash.errorText(e.getMessage()));
+            return back(ra, id, Flash.of(e));
         }
     }
 
@@ -184,7 +184,7 @@ class BillController {
             bills.cancel(id, form.getReason());
             return back(ra, id, Flash.success("expense.cancel.done"));
         } catch (BusinessException e) {
-            return back(ra, id, Flash.errorText(e.getMessage()));
+            return back(ra, id, Flash.of(e));
         }
     }
 

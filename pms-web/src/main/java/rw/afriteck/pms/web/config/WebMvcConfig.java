@@ -14,6 +14,7 @@ import rw.afriteck.pms.web.support.NavInterceptor;
 class WebMvcConfig implements WebMvcConfigurer {
 
     private final NavInterceptor navInterceptor;
+    private final LanguageInterceptor languageInterceptor;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -24,6 +25,8 @@ class WebMvcConfig implements WebMvcConfigurer {
                 return true;
             }
         });
+        registry.addInterceptor(languageInterceptor)
+                .excludePathPatterns("/assets/**", "/error", "/manifest.json", "/service-worker.js", "/offline.html");
         registry.addInterceptor(navInterceptor)
                 .excludePathPatterns("/assets/**", "/error", "/login",
                         "/manifest.json", "/service-worker.js", "/offline.html");

@@ -13,13 +13,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import rw.afriteck.pms.auth.security.StaffPrincipal;
 import rw.afriteck.pms.common.enums.EPaymentMethod;
 import rw.afriteck.pms.common.exception.BusinessException;
-import rw.afriteck.pms.credit.dtos.CreateCreditCustomerRequest;
-import rw.afriteck.pms.credit.dtos.CreditCustomerResponse;
-import rw.afriteck.pms.credit.dtos.ReceivableResponse;
-import rw.afriteck.pms.credit.dtos.RepayDebtRequest;
-import rw.afriteck.pms.credit.dtos.RepayDebtResponse;
-import rw.afriteck.pms.credit.dtos.UpdateCreditCustomerRequest;
-import rw.afriteck.pms.credit.dtos.WriteOffRequest;
+import rw.afriteck.pms.credit.dtos.*;
 import rw.afriteck.pms.credit.enums.EReceivableStatus;
 import rw.afriteck.pms.credit.security.CreditPermissions;
 import rw.afriteck.pms.credit.service.CreditCustomerService;
@@ -161,7 +155,7 @@ class CreditCustomerController {
             ra.addFlashAttribute("flash", Flash.success("credit.repay.done", money(done.totalApplied()),
                     money(done.customerOutstandingBalance())));
         } catch (BusinessException e) {
-            ra.addFlashAttribute("flash", Flash.errorText(e.getMessage()));
+            ra.addFlashAttribute("flash", Flash.of(e));
         }
         return "redirect:/credit/customers/" + id;
     }

@@ -35,6 +35,16 @@
                     </div>
                     <button type="submit" class="btn btn-light btn-block" th:text="#{login.submit}">Sign In</button>
                 </form>
+                <div class="text-center mt-3 pms-lang-links">
+                    <i class="zmdi zmdi-globe mr-1"></i>
+                    <th:block th:each="l, st : ${@languages.all()}">
+                        <span th:if="${!st.first}" class="mx-1">|</span>
+                        <a th:with="langUrl=${@uiLinks.language(l.code())}"
+                           th:href="${langUrl}"
+                           th:text="${l.label()}"
+                           th:classappend="${#locale.language == l.code()} ? 'font-weight-bold'">English</a>
+                    </th:block>
+                </div>
             </div>
         </div>
     </div>
